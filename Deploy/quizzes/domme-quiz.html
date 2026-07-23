@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>What Kind of Domme Are You? | Powered Play</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background-color:#111010;font-family:"Inter",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+::selection{background:#C9A84C;color:#111010}
+input::placeholder{color:#555}
+</style>
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState, useEffect, useRef} = React;
+
+const QUIZ_TYPE = "domme";
+const PURCHASE_LINK = "REPLACE_WITH_PAYHIP_DOMME_URL";
+
+
+const TYPES = {
+  PP: {
+    name: "Persona Performer",
+    short: "Performer",
+    color: "#E8963F",
+    emoji: "🎭",
+    tagline: "You run a character. The character runs the brand.",
+    shortDesc: "You build a persona: a name, a voice, a whole world, and you bring it to life. Your creativity is your superpower. The dommes people remember most are usually Performers. But here's the thing: if that character drifts too far from the real you, it gets exhausting fast.",
+    extendedDesc: "Performers build the most memorable brands in this space. Your audience doesn't just follow you, they follow a character you created. That's powerful. It's also your biggest risk: surface acting (playing someone you're not) is the fastest road to burnout.\n\nOne domme described it perfectly: she started with a mean girl persona, it stopped working, she went back to being herself, and that's when it clicked. The character needs to be an amplified version of you, not a costume.\n\nYour natural niche gravity: brat, mean girl, goddess character, fantasy-heavy content where the persona IS the product.\n\nYour pricing style: frame your prices as admission to the character's world: access tiers, not a service menu.\n\nYour burnout alarm: dreading going 'on.' If opening the app feels like clocking into a job you hate, the character has drifted too far from you. Fix the character, not yourself.",
+    compatibility: "You pair best with Devotional Submissives (they worship the character) and Identity-Seekers (they're drawn to your creative world).",
+    risk: "Burnout from maintaining a persona that's too far from who you really are. The fix is always pulling the character closer to you, not pushing yourself closer to the character.",
+  },
+  PA: {
+    name: "Positional Authority",
+    short: "Authority",
+    color: "#4A9B6F",
+    emoji: "👑",
+    tagline: "You don't perform power. You just have it.",
+    shortDesc: "Dominance isn't something you turn on, it's your default. You set terms, you don't explain them, and you definitely don't negotiate. This is the lowest-burnout style because there's no gap between who you are and what you sell.",
+    extendedDesc: "Your power is quiet and structural. You don't need to raise your voice or perform authority because people feel it. That's a massive advantage because you never have to fake anything. What you sell is what you are.\n\nYour risk isn't burnout, it's under-marketing. You tend to assume your standards are obvious to everyone. They're not. A stranger scrolling past your profile can't feel your presence. They can only read your words. Your job is translating that presence into copy.\n\nYour natural niche gravity: goddess worship, chastity and denial, protocol-heavy dynamics where rules are the product.\n\nYour pricing style: state prices as facts. No discounts, no launch pricing, no anchoring. A discount from an Authority reads as a crack in the wall.\n\nYour burnout alarm: resentment at explaining yourself. If you're justifying your terms repeatedly, your filters are too loose, not your prices too high.",
+    compatibility: "You pair best with Control-Fatigued Executives (they need your effortless authority) and Devotional Submissives (they respect your natural command).",
+    risk: "Skipping the marketing because you assume people should just 'get it.' They won't until you tell them, clearly and in writing.",
+  },
+  SS: {
+    name: "Seductive Strategist",
+    short: "Strategist",
+    color: "#9B6FBF",
+    emoji: "🕸️",
+    tagline: "You don't demand the wallet open. You make closing it unthinkable.",
+    shortDesc: "You build obsession slowly: through conversation, attention, and making people feel like they're the only one in the room. Your power is psychological, not loud. Fewer subs, deeper connections, higher value over time.",
+    extendedDesc: "One domme described your style perfectly: 'seducing someone into opening their wallet rather than demanding tribute.' You don't command, you cultivate. That takes longer to pay off but produces the deepest, most loyal sub relationships.\n\nYour economics are different from every other type: fewer subs, deeper attachments, higher lifetime value, slower start. Your risk is the opposite of what you'd expect: you're the most likely to give away the exact attention you should be charging for.\n\nYour natural niche gravity: gentle femdom, psychological domination, relationship-based dynamics where intimacy is the product.\n\nYour pricing style: price access to depth: conversation tiers, priority attention, 'being known.' Your product is the relationship itself.\n\nYour burnout alarm: emotional depletion from unpaid intimacy. If you end the day drained by people who have never paid you, your free-attention boundaries have slipped.",
+    compatibility: "You pair best with Praise-Starved Achievers (they crave your focused attention) and Identity-Seekers (they need your psychological depth).",
+    risk: "Giving away your most valuable skill, personal attention, for free, because it feels natural and you don't realize it's what you should be selling.",
+  },
+  PO: {
+    name: "Platform Operator",
+    short: "Operator",
+    color: "#5B8FB9",
+    emoji: "⚙️",
+    tagline: "You're not running a persona. You're running a business with a persona department.",
+    shortDesc: "You see findom as a business: content, clips, multiple platforms, systems that earn while you sleep. Individual sub relationships are one revenue line, not the whole thing. Your strength is scale, and your risk is blending in with everyone else.",
+    extendedDesc: "You think in systems. While other dommes are having one conversation, you're building a content library, optimizing your profiles across platforms, and calculating revenue per hour. That's a real advantage, and the most financially successful dommes are usually Operators.\n\nYour risk is the opposite of the Performer's: where she's too distinctive and burns out, you can become too generic and blend in. In a market that sells fantasy and specificity, generic is invisible.\n\nYour natural niche gravity: clip stores, task lists, drain content, anything scalable where volume is the product.\n\nYour pricing style: ladder pricing across a store: impulse items, standard items, flagship items. The feed is free marketing. Everything with real value sits behind the store.\n\nYour burnout alarm: the machine outgrowing you. If you're posting daily across four platforms and revenue is flat, the fix is cutting platforms, not adding hours.",
+    compatibility: "You pair best with Arousal-Wired Masochists (they respond to your volume and variety) and Control-Fatigued Executives (they appreciate your structured offerings).",
+    risk: "Spreading across so many platforms that none of them compounds. Two platforms is the ceiling until one produces consistent revenue.",
+  },
+};
+
+const QUESTIONS = [
+  { q: "A new sub sends you a message. What matters most?", d: "Communication Style", opts: [
+    { text: "Whether he followed your rules for approaching you", type: "PA" },
+    { text: "Whether you can have fun playing a character with him", type: "PP" },
+    { text: "Whether the conversation has real depth potential", type: "SS" },
+    { text: "Whether he looks like a paying customer", type: "PO" },
+  ]},
+  { q: "You have two free hours to build your brand. You spend them:", d: "Business Orientation", opts: [
+    { text: "Perfecting your character's voice and backstory", type: "PP" },
+    { text: "Writing your rules and terms page", type: "PA" },
+    { text: "DMing with potential subs to build connections", type: "SS" },
+    { text: "Batch-creating content for three platforms", type: "PO" },
+  ]},
+  { q: "A sub you've been talking to for a week hasn't paid yet. Your move:", d: "Relationship to Control", opts: [
+    { text: "Stay in character because if the persona is strong, the money follows", type: "PP" },
+    { text: "Nothing. Your terms are clear. He either meets them or he doesn't.", type: "PA" },
+    { text: "Test the waters, push a little, see how he responds", type: "SS" },
+    { text: "Cut it. Time is money and free conversation isn't a business model.", type: "PO" },
+  ]},
+  { q: "You're writing your profile bio. You lead with:", d: "Authenticity vs Performance", opts: [
+    { text: "Your character's name and the world she lives in", type: "PP" },
+    { text: "Your standards: what you expect and what you don't tolerate", type: "PA" },
+    { text: "Something intriguing that makes people want to know more", type: "SS" },
+    { text: "Your offerings: what's available and what it costs", type: "PO" },
+  ]},
+  { q: "What would burn you out fastest?", d: "Emotional Labor Tolerance", opts: [
+    { text: "Having to be 'on' as your persona every single day", type: "PP" },
+    { text: "Having to explain your rules over and over", type: "PA" },
+    { text: "Giving emotional energy to people who never pay", type: "SS" },
+    { text: "Posting content across four platforms with flat revenue", type: "PO" },
+  ]},
+  { q: "A sub gets emotionally attached. How do you handle it?", d: "Sub Attachment Response", opts: [
+    { text: "Stay in character, the persona handles it, not you", type: "PP" },
+    { text: "Redirect to your terms. The rules haven't changed.", type: "PA" },
+    { text: "Acknowledge it carefully because attachment can deepen the dynamic", type: "SS" },
+    { text: "Set a boundary. Emotional labor outside paid sessions isn't included.", type: "PO" },
+  ]},
+  { q: "Your ideal Tuesday looks like:", d: "Consistency and Output", opts: [
+    { text: "A creative day with new content ideas and character development", type: "PP" },
+    { text: "Quiet. You respond when approached. You don't chase.", type: "PA" },
+    { text: "A few deep conversations that move relationships forward", type: "SS" },
+    { text: "Batch day: content created, scheduled, posted across platforms", type: "PO" },
+  ]},
+  { q: "When you think about money in this context, it's:", d: "Relationship to Money", opts: [
+    { text: "Part of the fantasy because the character earns it, which is the fun part", type: "PP" },
+    { text: "A reflection of your value. You don't discount.", type: "PA" },
+    { text: "The result of a connection, it flows when the dynamic is right", type: "SS" },
+    { text: "The goal. This is a business.", type: "PO" },
+  ]},
+  { q: "Someone copies your style. You feel:", d: "Confidence Under Scrutiny", opts: [
+    { text: "Annoyed because your character is YOUR creation", type: "PP" },
+    { text: "Unbothered. They can copy the look. They can't copy the presence.", type: "PA" },
+    { text: "Slightly flattered but you know they can't replicate what you build in DMs", type: "SS" },
+    { text: "Already moved on because you've optimized past that strategy anyway", type: "PO" },
+  ]},
+  { q: "The thing that makes you feel most powerful:", d: "Motivations", opts: [
+    { text: "Becoming someone else and watching people fall for her", type: "PP" },
+    { text: "Setting a standard and watching people rise to meet it", type: "PA" },
+    { text: "Knowing someone so well that you can lead them anywhere", type: "SS" },
+    { text: "Building something that earns money whether you're online or not", type: "PO" },
+  ]},
+  { q: "How do you deal with timewasters?", d: "Timewaster Response", opts: [
+    { text: "My character handles rejection, she has great exit lines", type: "PP" },
+    { text: "One strike. My terms page does the filtering.", type: "PA" },
+    { text: "I can usually tell early, so I set a message limit before cutting", type: "SS" },
+    { text: "The store IS the filter. No conversation needed before purchase.", type: "PO" },
+  ]},
+  { q: "Where do you see this in five years?", d: "Vision", opts: [
+    { text: "A legendary character that people talk about and cosplay", type: "PP" },
+    { text: "The same thing, bigger. My reputation doing the marketing.", type: "PA" },
+    { text: "A small group of deeply loyal, high-value connections", type: "SS" },
+    { text: "Multiple revenue streams: clips, coaching, courses, merch", type: "PO" },
+  ]},
+  { q: "Your content style is:", d: "Content Orientation", opts: [
+    { text: "Storytelling, the character has a narrative arc", type: "PP" },
+    { text: "Minimal: you post rarely but every post hits hard", type: "PA" },
+    { text: "Conversations, your best content is what happens in DMs", type: "SS" },
+    { text: "Volume: a content machine with a posting schedule", type: "PO" },
+  ]},
+  { q: "A sub wants to negotiate your prices. You:", d: "Pricing Philosophy", opts: [
+    { text: "Stay in character, she doesn't negotiate, it's beneath her", type: "PP" },
+    { text: "Don't respond. The price is the price.", type: "PA" },
+    { text: "Explore why, sometimes it's about the approach, not the number", type: "SS" },
+    { text: "Point them to a lower-tier product. The menu is the menu.", type: "PO" },
+  ]},
+  { q: "Your relationship with social media is:", d: "Platform Approach", opts: [
+    { text: "A stage for my character to perform on", type: "PP" },
+    { text: "A necessary evil. I'd rather they come to me.", type: "PA" },
+    { text: "Where I start conversations that move to DMs", type: "SS" },
+    { text: "A distribution channel. Content goes out on a schedule.", type: "PO" },
+  ]},
+  { q: "What do you want subs to feel when they think of you?", d: "Desired Impact", opts: [
+    { text: "Fascinated by the character I've built", type: "PP" },
+    { text: "That my standards are worth meeting", type: "PA" },
+    { text: "That nobody understands them the way I do", type: "SS" },
+    { text: "That I'm professional and they get what they paid for", type: "PO" },
+  ]},
+  { q: "Your biggest strength is:", d: "Core Strength", opts: [
+    { text: "Creativity. I can become anyone", type: "PP" },
+    { text: "Confidence. I don't second-guess myself", type: "PA" },
+    { text: "Intuition. I read people incredibly well", type: "SS" },
+    { text: "Discipline. I show up and get it done", type: "PO" },
+  ]},
+  { q: "The idea of collaborating with other dommes sounds:", d: "Collaboration Style", opts: [
+    { text: "Fun, our characters could interact", type: "PP" },
+    { text: "Unnecessary. I work alone.", type: "PA" },
+    { text: "Interesting if there's real connection, not just cross-promo", type: "SS" },
+    { text: "Smart business if the numbers make sense", type: "PO" },
+  ]},
+  { q: "When this feels really right, it's because:", d: "Success Feeling", opts: [
+    { text: "The character came alive and someone believed in her", type: "PP" },
+    { text: "Someone met my standard without being told twice", type: "PA" },
+    { text: "A real connection happened and both of us felt it", type: "SS" },
+    { text: "The revenue graph went up and I know exactly why", type: "PO" },
+  ]},
+  { q: "If you had to describe your style in one word:", d: "Self-Concept", opts: [
+    { text: "Creative", type: "PP" },
+    { text: "Commanding", type: "PA" },
+    { text: "Magnetic", type: "SS" },
+    { text: "Strategic", type: "PO" },
+  ]},
+];
+
+function shuffleArray(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+const CONFIG = {
+  payhipLinks: {
+    dommeExtendedResults: "REPLACE",
+    dommeBrandBuilder: "REPLACE",
+    subQuiz: "REPLACE",
+  },
+};
+
+function DommeQuiz() {
+  const [screen, setScreen] = useState("intro");
+  const [currentQ, setCurrentQ] = useState(0);
+  const [answers, setAnswers] = useState([]);
+  const [shuffledOpts, setShuffledOpts] = useState([]);
+  const [visible, setVisible] = useState(true);
+  const [animating, setAnimating] = useState(false);
+  const [selectedIdx, setSelectedIdx] = useState(null);
+  const [extendedUnlocked, setExtendedUnlocked] = useState(false);
+  const [email, setEmail] = useState("");
+  const [shareCount, setShareCount] = useState(0);
+  const [showCitations, setShowCitations] = useState(false);
+
+  useEffect(() => {
+    if (screen === "quiz") {
+      setShuffledOpts(shuffleArray(QUESTIONS[currentQ].opts));
+    }
+  }, [currentQ, screen]);
+
+  const transition = (fn) => {
+    if (animating) return;
+    setAnimating(true);
+    setVisible(false);
+    setTimeout(() => { fn(); setVisible(true); setAnimating(false); }, 250);
+  };
+
+  const handleAnswer = (type, idx) => {
+    if (animating) return;
+    setSelectedIdx(idx);
+    setTimeout(() => {
+      setAnswers([...answers, type]);
+      setSelectedIdx(null);
+      if (currentQ < QUESTIONS.length - 1) transition(() => setCurrentQ(currentQ + 1));
+      else transition(() => setScreen("result"));
+    }, 200);
+  };
+
+  const goBack = () => {
+    if (animating || currentQ === 0) return;
+    setAnswers(answers.slice(0, -1));
+    transition(() => setCurrentQ(currentQ - 1));
+  };
+
+  const calcScores = () => {
+    const scores = { PP: 0, PA: 0, SS: 0, PO: 0 };
+    answers.forEach((t) => { scores[t]++; });
+    const total = answers.length || 1;
+    const pcts = {};
+    Object.keys(scores).forEach((k) => { pcts[k] = Math.round((scores[k] / total) * 100); });
+    const sorted = Object.entries(pcts).sort((a, b) => b[1] - a[1]);
+    return { scores, pcts, primary: sorted[0][0], secondary: sorted[1][0], sorted };
+  };
+
+  const handleShare = (platform) => {
+    const { primary } = calcScores();
+    const t = TYPES[primary];
+    const texts = {
+      twitter: `apparently there are four types of financial dommes and I'm a ${t.short}... the accuracy is scary`,
+      instagram: `what kind of domme are you? this quiz actually nailed it`,
+      facebook: `took a quiz that breaks down four types of financial domination styles, and mine was accurate.`,
+    };
+    const urls = {
+      twitter: `https://twitter.com/intent/tweet?text=${encodeURIComponent(texts.twitter)}`,
+      instagram: `https://www.instagram.com/`,
+      facebook: `https://www.facebook.com/sharer/sharer.php?quote=${encodeURIComponent(texts.facebook)}`,
+    };
+    window.open(urls[platform], "_blank");
+    setShareCount((c) => c + 1);
+  };
+
+  const C = {
+    bg: "#111010", cream: "#F5F0E8", gold: "#C9A84C", mute: "#7A756B",
+    cardBg: "#1C1A17", cardBorder: "#2A2724",
+  };
+
+  const fadeStyle = {
+    opacity: visible ? 1 : 0,
+    transform: visible ? "translateY(0)" : "translateY(8px)",
+    transition: "opacity 0.25s ease, transform 0.25s ease",
+  };
+
+  const pill = (bg, color, extra = {}) => ({
+    width: "100%", padding: "16px 24px", fontSize: 16, fontWeight: 700,
+    backgroundColor: bg, color, border: bg === "transparent" ? `1.5px solid ${C.cardBorder}` : "none",
+    borderRadius: 50, cursor: "pointer", marginBottom: 10, letterSpacing: 0.5, ...extra,
+  });
+
+  // --- INTRO ---
+  if (screen === "intro") {
+    return (
+      <div style={{ minHeight: "100vh", backgroundColor: C.bg, display: "flex", alignItems: "center", justifyContent: "center", padding: 20, fontFamily: "'Inter', system-ui, sans-serif" }}>
+        <div style={{ maxWidth: 440, textAlign: "center", color: C.cream, ...fadeStyle }}>
+          <div style={{ fontSize: 13, letterSpacing: 4, color: C.gold, textTransform: "uppercase", fontWeight: 700, marginBottom: 12 }}>Powered Play</div>
+          <h1 style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: 32, fontWeight: 700, lineHeight: 1.2, marginBottom: 16 }}>
+            What Kind of<br />Domme Are You?
+          </h1>
+          <p style={{ fontSize: 15, color: C.mute, lineHeight: 1.6, marginBottom: 8 }}>
+            Four types. Each one prices differently, posts differently, and burns out for completely different reasons.
+          </p>
+          <p style={{ fontSize: 14, color: C.mute, marginBottom: 12 }}>
+            20 questions · About 8 minutes · Private results
+          </p>
+          <p style={{ fontSize: 13, color: C.mute, marginBottom: 32, fontStyle: "italic" }}>
+            This assessment explores dominance through the lens of financial domination. the psychology of power, money, and control.
+          </p>
+          <button onClick={() => transition(() => setScreen("quiz"))} style={pill(C.gold, C.bg)}>
+            Start the Assessment →
+          </button>
+          <p style={{ fontSize: 11, color: C.mute, marginTop: 20 }}>Not Professional Advice © 2026 Powered Play.</p>
+        </div>
+      </div>
+    );
+  }
+
+  // --- QUIZ ---
+  if (screen === "quiz") {
+    const progress = ((currentQ + 1) / QUESTIONS.length) * 100;
+    return (
+      <div style={{ minHeight: "100vh", backgroundColor: C.bg, display: "flex", alignItems: "center", justifyContent: "center", padding: 20, fontFamily: "'Inter', system-ui, sans-serif" }}>
+        <div style={{ maxWidth: 440, width: "100%", color: C.cream, ...fadeStyle }}>
+          {currentQ > 0 && (
+            <button onClick={goBack} style={{ background: "none", border: "none", color: C.mute, fontSize: 14, cursor: "pointer", marginBottom: 16, padding: 0 }}>← Back</button>
+          )}
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 24 }}>
+            <div style={{ flex: 1, height: 6, backgroundColor: "#222", borderRadius: 3, overflow: "hidden" }}>
+              <div style={{ height: "100%", width: `${progress}%`, backgroundColor: C.gold, borderRadius: 3, transition: "width 0.4s cubic-bezier(0.4,0,0.2,1)" }} />
+            </div>
+            <span style={{ fontSize: 13, color: C.mute, fontWeight: 600 }}>{currentQ + 1}/{QUESTIONS.length}</span>
+          </div>
+          <h2 style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: 22, lineHeight: 1.35, marginBottom: 24, fontWeight: 600 }}>
+            {QUESTIONS[currentQ].q}
+          </h2>
+          {shuffledOpts.map((opt, i) => {
+            const sel = selectedIdx === i;
+            return (
+              <button key={`${currentQ}-${i}`} onClick={() => handleAnswer(opt.type, i)} style={{
+                display: "block", width: "100%", padding: "18px 20px", fontSize: 15, lineHeight: 1.5,
+                backgroundColor: sel ? C.gold : C.cardBg, color: sel ? C.bg : C.cream,
+                border: `1.5px solid ${sel ? C.gold : C.cardBorder}`, borderRadius: 14,
+                cursor: "pointer", textAlign: "left", marginBottom: 10, transition: "all 0.15s ease",
+                fontWeight: sel ? 600 : 400, transform: sel ? "scale(0.98)" : "scale(1)",
+              }}>{opt.text}</button>
+            );
+          })}
+          <p style={{ fontSize: 11, color: C.mute, marginTop: 20, textAlign: "center" }}>Not Professional Advice © 2026 Powered Play.</p>
+        </div>
+      </div>
+    );
+  }
+
+  // --- RESULT ---
+  if (screen === "result") {
+    const { pcts, primary, secondary, sorted } = calcScores();
+    const p = TYPES[primary];
+    const s = TYPES[secondary];
+
+    return (
+      <div style={{ minHeight: "100vh", backgroundColor: C.bg, display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "40px 20px", fontFamily: "'Inter', system-ui, sans-serif" }}>
+        <div style={{ maxWidth: 480, width: "100%", color: C.cream, ...fadeStyle }}>
+          <div style={{ fontSize: 13, letterSpacing: 4, color: C.gold, textTransform: "uppercase", fontWeight: 700, marginBottom: 20, textAlign: "center" }}>Your Result</div>
+
+          <div style={{ textAlign: "center", marginBottom: 8 }}>
+            <span style={{ fontSize: 48 }}>{p.emoji}</span>
+          </div>
+          <h1 style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: 32, fontWeight: 700, textAlign: "center", color: p.color, marginBottom: 8 }}>
+            {p.name}
+          </h1>
+          <p style={{ fontSize: 16, color: C.mute, textAlign: "center", fontStyle: "italic", marginBottom: 24 }}>
+            {p.tagline}
+          </p>
+
+          <p style={{ fontSize: 16, lineHeight: 1.7, marginBottom: 24 }}>
+            {p.shortDesc}
+          </p>
+
+          {/* Score bars */}
+          <div style={{ marginBottom: 32 }}>
+            {sorted.map(([key, pct]) => (
+              <div key={key} style={{ marginBottom: 12 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
+                  <span style={{ fontSize: 13, fontWeight: 600, color: TYPES[key].color }}>{TYPES[key].short}</span>
+                  <span style={{ fontSize: 13, color: C.mute }}>{pct}%</span>
+                </div>
+                <div style={{ height: 8, backgroundColor: "#222", borderRadius: 4, overflow: "hidden" }}>
+                  <div style={{ height: "100%", width: `${pct}%`, backgroundColor: TYPES[key].color, borderRadius: 4, transition: "width 1s cubic-bezier(0.4,0,0.2,1)" }} />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <p style={{ fontSize: 15, lineHeight: 1.6, marginBottom: 8 }}>
+            <strong style={{ color: s.color }}>Your second strongest: {s.name}</strong>
+          </p>
+          <p style={{ fontSize: 14, color: C.mute, lineHeight: 1.6, marginBottom: 32 }}>
+            That combo is interesting. it means you {primary === "PP" && secondary === "SS" ? "build memorable characters AND know how to deepen connections behind them" : primary === "PA" && secondary === "PO" ? "hold natural authority AND think in systems, and that's a powerful business combo" : primary === "SS" && secondary === "PP" ? "read people deeply AND can play different roles depending on what they need" : `blend ${p.short} instincts with ${s.short} strategy, which gives you range most dommes don't have`}.
+          </p>
+
+          <div style={{ width: 48, height: 2, backgroundColor: C.gold, margin: "0 auto 28px" }} />
+
+          {/* EXTENDED RESULTS GATE */}
+          {!extendedUnlocked ? (
+            <div style={{ backgroundColor: C.cardBg, borderRadius: 16, padding: 24, border: `1px solid ${C.cardBorder}`, marginBottom: 32 }}>
+              <h3 style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: 20, marginBottom: 8, textAlign: "center" }}>
+                There's more to your result
+              </h3>
+              <p style={{ fontSize: 14, color: C.mute, lineHeight: 1.6, textAlign: "center", marginBottom: 20 }}>
+                Your full breakdown shows which niches fit your style, how you should price, your specific burnout warning signs, which sub types work best with you, and the research behind all of it.
+              </p>
+
+              <p style={{ fontSize: 13, fontWeight: 700, color: C.gold, textAlign: "center", marginBottom: 12 }}>Option 1: Share to unlock (free)</p>
+              <input type="email" placeholder="your@email.com" value={email} onChange={(e) => setEmail(e.target.value)}
+                style={{ width: "100%", padding: "14px 16px", fontSize: 15, backgroundColor: C.bg, color: C.cream, border: `1.5px solid ${C.cardBorder}`, borderRadius: 50, marginBottom: 10, boxSizing: "border-box", outline: "none" }} />
+              <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
+                {["twitter", "instagram", "facebook"].map((pl) => (
+                  <button key={pl} onClick={() => handleShare(pl)} style={{ flex: 1, padding: "10px", fontSize: 12, fontWeight: 700, borderRadius: 50, border: `1.5px solid ${C.cardBorder}`, backgroundColor: shareCount > 0 ? "transparent" : "transparent", color: C.cream, cursor: "pointer" }}>
+                    {pl === "twitter" ? "X" : pl === "instagram" ? "IG" : "FB"}
+                  </button>
+                ))}
+              </div>
+              {shareCount >= 3 && email.includes("@") && (
+                <button onClick={() => setExtendedUnlocked(true)} style={pill(C.gold, C.bg, { marginTop: 8 })}>
+                  Unlock My Full Results
+                </button>
+              )}
+              {shareCount > 0 && shareCount < 3 && (
+                <p style={{ fontSize: 12, color: C.mute, textAlign: "center" }}>{3 - shareCount} more share{3 - shareCount > 1 ? "s" : ""} to unlock</p>
+              )}
+
+              <div style={{ width: 48, height: 1, backgroundColor: C.cardBorder, margin: "20px auto" }} />
+
+              <p style={{ fontSize: 13, fontWeight: 700, color: C.gold, textAlign: "center", marginBottom: 10 }}>Option 2: Instant unlock</p>
+              <button onClick={() => window.open(CONFIG.payhipLinks.dommeExtendedResults, "_blank")} style={pill(C.gold, C.bg)}>
+                Unlock Full Results. $5
+              </button>
+              <p style={{ fontSize: 12, color: C.mute, textAlign: "center" }}>No sharing needed. Instant access.</p>
+            </div>
+          ) : (
+            /* EXTENDED RESULTS UNLOCKED */
+            <div style={{ marginBottom: 32 }}>
+              <div style={{ backgroundColor: C.cardBg, borderRadius: 16, padding: 24, border: `1px solid ${p.color}30`, marginBottom: 24 }}>
+                <h3 style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: 20, color: p.color, marginBottom: 16 }}>
+                  {p.name}. Full Breakdown
+                </h3>
+                {p.extendedDesc.split("\n\n").map((para, i) => (
+                  <p key={i} style={{ fontSize: 15, lineHeight: 1.7, marginBottom: 12 }}>{para}</p>
+                ))}
+              </div>
+
+              <div style={{ backgroundColor: C.cardBg, borderRadius: 16, padding: 24, border: `1px solid ${C.cardBorder}`, marginBottom: 24 }}>
+                <h4 style={{ fontSize: 15, fontWeight: 700, color: C.gold, marginBottom: 8 }}>Best sub matches for your type</h4>
+                <p style={{ fontSize: 14, lineHeight: 1.6, color: C.mute }}>{p.compatibility}</p>
+              </div>
+
+              <div style={{ backgroundColor: C.cardBg, borderRadius: 16, padding: 24, border: `1px solid ${C.cardBorder}`, marginBottom: 24 }}>
+                <h4 style={{ fontSize: 15, fontWeight: 700, color: "#E85B5B", marginBottom: 8 }}>Your #1 risk</h4>
+                <p style={{ fontSize: 14, lineHeight: 1.6, color: C.mute }}>{p.risk}</p>
+              </div>
+
+              {/* Citations toggle */}
+              <button onClick={() => setShowCitations(!showCitations)} style={{ background: "none", border: "none", color: C.gold, fontSize: 13, cursor: "pointer", fontWeight: 600, padding: 0, marginBottom: showCitations ? 12 : 0 }}>
+                {showCitations ? "Hide Research ▲" : "See the Research ▼"}
+              </button>
+              {showCitations && (
+                <div style={{ fontSize: 12, color: C.mute, lineHeight: 1.6, marginTop: 8 }}>
+                  <p>• Wismeijer & van Assen (2013). Psychological Characteristics of BDSM Practitioners. Journal of Sexual Medicine.</p>
+                  <p>• Hébert & Weaver (2014). Personality and sexually deviant behavior. Personality and Individual Differences.</p>
+                  <p>• McCracken & Brooks-Gordon (2021). Findommes, Cybermediated Sex Work, and Rinsing. Sexuality Research and Social Policy.</p>
+                  <p>• Hochschild (1983). The Managed Heart. University of California Press.</p>
+                  <p>• Brotheridge & Grandey (2002). Emotional labor and burnout. Journal of Vocational Behavior.</p>
+                  <p>• Hobfoll (1989). Conservation of Resources. American Psychologist.</p>
+                  <p>• Primary: "Findom. A Domme's Perspective." Medium, 2024.</p>
+                  <p>• Primary: "How a Paypig Chooses Who to Serve." Medium, 2025.</p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* BRAND BUILDER UPSELL */}
+          <div style={{ backgroundColor: C.cardBg, borderRadius: 16, padding: 24, border: `1.5px solid ${C.gold}30`, marginBottom: 32 }}>
+            <h3 style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: 20, marginBottom: 8, textAlign: "center" }}>
+              Build Your {p.short} Brand
+            </h3>
+            <p style={{ fontSize: 14, color: C.mute, lineHeight: 1.6, textAlign: "center", marginBottom: 16 }}>
+              You know your type. Now build the brand that fits it. name, voice, bios, posts, pricing, screening scripts. AI-powered, matched to your specific type. Takes about 30 minutes.
+            </p>
+            <button onClick={() => window.open(CONFIG.payhipLinks.dommeBrandBuilder, "_blank")} style={pill(C.gold, C.bg)}>
+              Build My Brand. $20
+            </button>
+          </div>
+
+          {/* Cross-sell */}
+          <div style={{ textAlign: "center", marginBottom: 32 }}>
+            <p style={{ fontSize: 14, color: C.mute, marginBottom: 10 }}>Curious about the other side?</p>
+            <button onClick={() => window.open(CONFIG.payhipLinks.subQuiz, "_blank")} style={pill("transparent", C.cream, { fontSize: 14 })}>
+              Take the Sub Quiz. $5
+            </button>
+          </div>
+
+          {/* Retake */}
+          <button onClick={() => { setAnswers([]); setCurrentQ(0); setExtendedUnlocked(false); setShareCount(0); setEmail(""); transition(() => setScreen("intro")); }}
+            style={pill("transparent", C.mute, { fontSize: 14, marginBottom: 24 })}>
+            Retake Quiz
+          </button>
+
+          <p style={{ fontSize: 11, color: C.mute, textAlign: "center", lineHeight: 1.5 }}>
+            Based on published research in financial domination, power dynamics, and personality psychology.
+            <br />Not Professional Advice No guaranteed outcomes.
+            <br />© 2026 Powered Play. All rights reserved.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return null;
+}
+
+
+
+function CodeGate() {
+  const C = { bg: "#111010", cream: "#F5F0E8", gold: "#C9A84C", mute: "#7A756B", cardBg: "#1C1A17", cardBorder: "#2A2724", red: "#E85B5B" };
+  const [code, setCode] = useState("");
+  const [checking, setChecking] = useState(false);
+  const [error, setError] = useState(null);
+  const [expired, setExpired] = useState(false);
+  const [validated, setValidated] = useState(false);
+  const [usesRemaining, setUsesRemaining] = useState(null);
+
+  const pill = (bg, color, extra = {}) => ({
+    width: "100%", padding: "16px 24px", fontSize: 16, fontWeight: 700,
+    backgroundColor: bg, color, border: bg === "transparent" ? "1.5px solid " + C.cardBorder : "none",
+    borderRadius: 50, cursor: "pointer", marginBottom: 10, letterSpacing: 0.5, ...extra,
+  });
+
+  const handleSubmit = async (e) => {
+    if (e) e.preventDefault();
+    if (checking) return;
+    const cleaned = code.trim().toUpperCase();
+    if (cleaned.length !== 8) {
+      setError("Please enter your 8-character code.");
+      return;
+    }
+    setChecking(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/validate-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: cleaned, quiz: QUIZ_TYPE }),
+      });
+      const data = await res.json();
+      if (data.valid) {
+        setUsesRemaining(data.usesRemaining);
+        setValidated(true);
+      } else if (data.expired) {
+        setExpired(true);
+      } else {
+        setError(data.reason || "Code not recognized.");
+      }
+    } catch (err) {
+      setError("Connection error. Please try again.");
+    }
+    setChecking(false);
+  };
+
+  if (validated) {
+    return React.createElement(DommeQuiz);
+  }
+
+  if (expired) {
+    return (
+      <div style={{ minHeight: "100vh", backgroundColor: C.bg, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
+        <div style={{ maxWidth: 420, textAlign: "center", color: C.cream }}>
+          <div style={{ fontSize: 13, letterSpacing: 4, color: C.gold, textTransform: "uppercase", fontWeight: 700, marginBottom: 16 }}>Powered Play</div>
+          <h1 style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: 28, fontWeight: 700, marginBottom: 16, color: C.red }}>Code Expired</h1>
+          <p style={{ fontSize: 15, color: C.mute, lineHeight: 1.6, marginBottom: 32 }}>
+            This code has been used 2 times and is no longer active. Want to take the assessment again? Grab a fresh code below.
+          </p>
+          <button onClick={() => window.open(PURCHASE_LINK, "_blank")} style={pill(C.gold, C.bg)}>
+            Get a new access code, $5
+          </button>
+          <p style={{ fontSize: 11, color: C.mute, marginTop: 20 }}>Not Professional Advice &copy; 2026 Powered Play</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ minHeight: "100vh", backgroundColor: C.bg, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
+      <div style={{ maxWidth: 420, textAlign: "center", color: C.cream }}>
+        <div style={{ fontSize: 13, letterSpacing: 4, color: C.gold, textTransform: "uppercase", fontWeight: 700, marginBottom: 16 }}>Powered Play</div>
+        <h1 style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: 28, fontWeight: 700, marginBottom: 12 }}>Enter Your Access Code</h1>
+        <p style={{ fontSize: 14, color: C.mute, lineHeight: 1.6, marginBottom: 24 }}>
+          Your 8-character code is in the confirmation email from your purchase. Each code works for 2 assessment attempts.
+        </p>
+        <form onSubmit={handleSubmit}>
+          <input
+            type="text"
+            value={code}
+            onChange={(e) => setCode(e.target.value.toUpperCase())}
+            placeholder="XXXXXXXX"
+            maxLength={8}
+            autoFocus
+            autoCapitalize="characters"
+            autoCorrect="off"
+            spellCheck={false}
+            style={{
+              width: "100%", padding: "18px 20px", fontSize: 22, fontWeight: 700,
+              backgroundColor: C.cardBg, color: C.cream, textAlign: "center",
+              border: "1.5px solid " + (error ? C.red : C.cardBorder), borderRadius: 14,
+              marginBottom: 12, outline: "none", letterSpacing: 6, fontFamily: "monospace",
+            }}
+          />
+          {error && <p style={{ color: C.red, fontSize: 13, marginBottom: 12 }}>{error}</p>}
+          <button type="submit" onClick={handleSubmit} disabled={checking} style={pill(C.gold, C.bg, { opacity: checking ? 0.6 : 1 })}>
+            {checking ? "Checking..." : "Start Assessment"}
+          </button>
+        </form>
+        <p style={{ fontSize: 12, color: C.mute, marginTop: 20, lineHeight: 1.5 }}>
+          Lost your code? Check your Payhip confirmation email or reply to it for help.
+        </p>
+        <p style={{ fontSize: 11, color: C.mute, marginTop: 24 }}>Not Professional Advice &copy; 2026 Powered Play</p>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(CodeGate));
+</script>
+</body>
+</html>

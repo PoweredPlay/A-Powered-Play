@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Understanding Your Submission | Powered Play</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background-color:#111010;font-family:"Inter",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+::selection{background:#C9A84C;color:#111010}
+input::placeholder{color:#555}
+</style>
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState, useEffect, useRef} = React;
+
+const QUIZ_TYPE = "sub";
+const PURCHASE_LINK = "REPLACE_WITH_PAYHIP_SUB_URL";
+
+
+const TYPES = {
+  CFE: {
+    name: "Control-Fatigued Executive",
+    short: "Executive",
+    color: "#5B8FB9",
+    emoji: "🧊",
+    tagline: "You carry authority everywhere else. Here, you set it down.",
+    shortDesc: "You hold a lot of responsibility: at work, at home, in life. You make decisions all day, every day. What draws you to submission isn't weakness. It's that letting someone else hold the reins is the only time your brain actually goes quiet.",
+    extendedDesc: "This isn't a metaphor. Research has measured what happens in your brain during consensual submission, and the part responsible for decisions and executive control actually quiets down temporarily. That's why it feels like relief, not just play.\n\nThe tribute or payment isn't about the money itself. It's the most concrete way to hand over control. You can't halfway surrender, and when the money moves, something in you lets go.\n\nYour ideal dynamic: someone who holds authority without hesitation. Not someone who asks what you want, but someone who decides. Ambiguity kills the experience for you.\n\nYour risk: using this as the ONLY place you get relief. If submission is the only thing that quiets your brain, the dynamic becomes a crutch. The healthiest version is when it's one source of relief among several, not the only one.",
+    compatibility: "You match best with Positional Authority dommes because their natural command is exactly what your brain needs to let go. Avoid Persona Performers unless the character is convincing enough that you don't see through it.",
+    risk: "Dependency. If this is the only place you feel relief from decision fatigue, your life outside the dynamic needs attention, not more sessions.",
+    boundary: "Set a monthly spending ceiling BEFORE any session because your financial judgment is temporarily impaired during the experience. That's neuroscience, not a character flaw. Use a prepaid card loaded in advance if needed.",
+  },
+  PSA: {
+    name: "Praise-Starved Achiever",
+    short: "Achiever",
+    color: "#C9A84C",
+    emoji: "🏆",
+    tagline: "You learned to earn everything. Including attention.",
+    shortDesc: "You've spent your life performing at a high level and rarely getting the recognition that performance deserved. What draws you to this dynamic is simple: you pay, you get acknowledged. The loop finally closes. Someone sees you.",
+    extendedDesc: "You grew up in an environment (family, school, work) where output was noticed but the person behind it wasn't. You learned that effort earns attention. So you got very good at effort.\n\nThe findom dynamic offers something specific: a clear, unambiguous deal. You give, you receive recognition. No guessing, no ambiguity, no wondering if you were good enough. The rules are stated. You meet them. Someone says 'good.'\n\nYour ideal dynamic: clear standards, structured rewards, explicit acknowledgment when you deliver. You need someone who says exactly what she expects and responds consistently when you meet it.\n\nYour risk: the achievement loop can escalate. If her acknowledgment becomes the main source of recognition in your life, the amount you need to spend to feel 'enough' tends to creep up. That's the same pattern as workaholism, not chasing a thrill, but raising the bar on yourself endlessly.",
+    compatibility: "You match best with Seductive Strategists because their focused attention feels like the recognition you've been missing. Also works with Positional Authority if her standards are clear and her acknowledgment is reliable.",
+    risk: "Escalation through the achievement loop. If she's your main source of recognition, the amounts tend to grow. Track whether you're getting recognized outside this dynamic too.",
+    boundary: "Monthly recognition inventory: list every source of acknowledgment in your life. If the dynamic is more than a third of that list, something outside it needs attention.",
+  },
+  DS: {
+    name: "Devotional Submissive",
+    short: "Devotional",
+    color: "#9B6FBF",
+    emoji: "🕯️",
+    tagline: "Service is the language. Devotion is the meaning.",
+    shortDesc: "For you, tribute isn't a transaction. It's an offering. You don't serve randomly, you choose carefully, approach respectfully, and when you find the right person, the devotion is genuine. It's not about the money. It's about being allowed to serve someone worthy.",
+    extendedDesc: "One sub described it perfectly: 'Serving isn't just about throwing money at someone, it's about finding a connection that's worth investing in, both emotionally and financially.' That's you.\n\nYou select a domme the way someone selects a mentor or a spiritual teacher: slowly, deliberately, with reverence. Your approach is quiet: a comment here, a small tribute there, building trust before commitment. You're not impulsive. You're intentional.\n\nYour ideal dynamic: being accepted as a devotee. Not commanded through humiliation, but welcomed into service. You respond to being allowed to serve, not forced.\n\nYour risk: emotional over-investment. You can build an interior narrative about the dynamic that's much deeper than what the domme experiences on her end. She may see it as work. You may see it as sacred. That gap isn't cruelty, it's structural. Knowing it's there protects you both.",
+    compatibility: "You match best with Positional Authority dommes (stable container for your devotion) or Seductive Strategists (they build the depth you crave). Avoid Platform Operators because their transactional energy conflicts with your devotional approach.",
+    risk: "Idealizing the domme beyond what the dynamic actually is. Check: does she know how much this means to you? If she did, would she be comfortable with it?",
+    boundary: "Emotional reality check: once a month, write down what you believe the dynamic IS versus what evidence you have for that belief. The gap is important data.",
+  },
+  AWM: {
+    name: "Arousal-Wired Masochist",
+    short: "Masochist",
+    color: "#D45B5B",
+    emoji: "🔥",
+    tagline: "The loss itself is the charge.",
+    shortDesc: "For you, the moment the money leaves, that's the hit. The transfer, the loss, the sacrifice. It produces a physical rush that other people don't feel. That's real. It's brain chemistry. And understanding how it works is the most important thing you can do for yourself.",
+    extendedDesc: "What you feel during a tribute isn't imaginary, and researchers have measured it. Your stress response system and your reward system both activate at the same time. That's why it feels like a rush: you're getting hit with cortisol AND pleasure chemicals simultaneously.\n\nThe problem is that this follows the same pattern as any intensity-seeking behavior. The same amount produces less charge over time. So the amounts tend to go up. And your financial judgment is temporarily offline during the experience because the part of your brain that says 'that's too much' is the same part that goes quiet during arousal.\n\nYour ideal dynamic: a domme who controls the intensity rather than just matching it, and you need someone who sets the ceiling, because you won't set your own in the moment.\n\nYour risk: this is the highest financial risk profile in this framework. Not a moral judgment, just a mechanical fact. The charge builds tolerance, the tolerance requires higher amounts, and your judgment is impaired when it matters most.",
+    compatibility: "You match best with Positional Authority dommes (they hold the line when you want to cross it) or Seductive Strategists (they control the pace). Avoid any domme who escalates in response to your escalation because that's a feedback loop with no floor.",
+    risk: "Financial harm from tolerance + impaired judgment. The domme who is best for you is the one who says 'no more tonight' when you want to keep going.",
+    boundary: "Pre-committed limits only. Set your session budget BEFORE the session using a method you can't override: prepaid card, separate account, amount decided in a calm state. Willpower during arousal is the one resource you don't have.",
+  },
+  IS: {
+    name: "Identity-Seeker",
+    short: "Seeker",
+    color: "#4A9B6F",
+    emoji: "🔍",
+    tagline: "This dynamic is a mirror. What you see in it is yours to keep.",
+    shortDesc: "You're not primarily here for relief, recognition, devotion, or the rush. You're here because this dynamic shows you something about yourself that you can't see anywhere else. It's a container for parts of you that don't fit anywhere else in your life.",
+    extendedDesc: "Submission for you is exploration. What you want from the dynamic shifts as you learn more about yourself, and a domme who worked six months ago might not work now, not because anything went wrong, but because you've changed. That's normal for your type.\n\nThe financial element is the container, not the goal. The money creates a frame around the experience that makes it feel real and bounded. Without it, the exploration might feel formless.\n\nYour ideal dynamic: someone who's observant and adaptive, who notices what you're actually responding to, not just what you say you want. A Seductive Strategist builds the understanding you need. A Positional Authority provides the stable structure while you explore.\n\nYour risk: over-identifying with the sub role. If this dynamic becomes the only place where you feel authentic, the rest of your life starts feeling like the performance. The dynamic is meant to be a mirror, not a room you move into.",
+    compatibility: "You match best with Seductive Strategists (they notice what you're really exploring) or Positional Authority dommes (stable container for open-ended exploration). Avoid anyone who insists you ARE a specific thing when you're still discovering.",
+    risk: "Making this the only place you feel real. If the dynamic is your authenticity outlet and everything else is performance, the balance has flipped.",
+    boundary: "Monthly check-in: what have I learned about myself this month? Can I name it? Has it changed anything outside this dynamic? If the answers are vague, the mirror has become a room.",
+  },
+};
+
+const QUESTIONS = [
+  { q: "What first pulled you toward this kind of dynamic?", opts: [
+    { text: "Needing a break from being in charge all the time", type: "CFE" },
+    { text: "Wanting someone to finally notice what I bring to the table", type: "PSA" },
+    { text: "The idea of serving someone truly worth it", type: "DS" },
+    { text: "The rush, that physical feeling when money moves", type: "AWM" },
+    { text: "Curiosity about a part of myself I can't explore anywhere else", type: "IS" },
+  ]},
+  { q: "When a session or tribute feels right, you feel:", opts: [
+    { text: "Quiet. My brain stops racing.", type: "CFE" },
+    { text: "Seen, like I finally did something that mattered", type: "PSA" },
+    { text: "Connected, like I'm exactly where I belong", type: "DS" },
+    { text: "A physical rush: heart rate up, stomach drops", type: "AWM" },
+    { text: "Closer to understanding something about myself", type: "IS" },
+  ]},
+  { q: "You're choosing a domme. What matters most?", opts: [
+    { text: "She holds authority without trying, and I can actually let go", type: "CFE" },
+    { text: "She has clear standards and tells me when I've met them", type: "PSA" },
+    { text: "She's someone I genuinely want to serve, not just anyone", type: "DS" },
+    { text: "She controls the intensity, pushes me but holds the line", type: "AWM" },
+    { text: "She sees me, not just the role, but what I'm really exploring", type: "IS" },
+  ]},
+  { q: "What kills a dynamic for you?", opts: [
+    { text: "When she wavers or asks me what I want", type: "CFE" },
+    { text: "When she ignores my effort or gives inconsistent responses", type: "PSA" },
+    { text: "When it feels transactional, like she's just clocking in", type: "DS" },
+    { text: "When it gets predictable and the intensity flatlines", type: "AWM" },
+    { text: "When she insists I'm something I'm still figuring out", type: "IS" },
+  ]},
+  { q: "Money in this context is:", opts: [
+    { text: "The most concrete way to hand over control", type: "CFE" },
+    { text: "How I prove I showed up and earned her attention", type: "PSA" },
+    { text: "An offering, not a payment", type: "DS" },
+    { text: "The hit. The transfer IS the experience.", type: "AWM" },
+    { text: "A frame that makes the exploration feel real", type: "IS" },
+  ]},
+  { q: "Your biggest fear about this dynamic is:", opts: [
+    { text: "Becoming dependent on it for relief", type: "CFE" },
+    { text: "Spending more and more to feel 'enough'", type: "PSA" },
+    { text: "Giving my devotion to someone who doesn't deserve it", type: "DS" },
+    { text: "Losing control of the financial side", type: "AWM" },
+    { text: "Losing myself in the role and forgetting who I am outside it", type: "IS" },
+  ]},
+  { q: "Outside this dynamic, your day-to-day life looks like:", opts: [
+    { text: "High-responsibility, people depend on my decisions", type: "CFE" },
+    { text: "High-performance. I deliver results constantly", type: "PSA" },
+    { text: "Stable, but missing something I can't name", type: "DS" },
+    { text: "Stressful, I run hot and need outlets", type: "AWM" },
+    { text: "In transition, figuring out who I am or want to be", type: "IS" },
+  ]},
+  { q: "When a domme acknowledges your tribute, you want her to:", opts: [
+    { text: "Take charge of what happens next. I'm done deciding", type: "CFE" },
+    { text: "Tell me I met her standard. That one sentence is everything.", type: "PSA" },
+    { text: "Accept it like it means something, because it does", type: "DS" },
+    { text: "Push further, the acknowledgment isn't the point, the next demand is", type: "AWM" },
+    { text: "Notice something real about me in how I gave it", type: "IS" },
+  ]},
+  { q: "How long have you been interested in this?", opts: [
+    { text: "Started when my career got demanding, it's relief", type: "CFE" },
+    { text: "A while, it fills a gap that nothing else does", type: "PSA" },
+    { text: "It built slowly, I realized I was drawn to service, not just the idea", type: "DS" },
+    { text: "As long as I can remember, the intensity has always been the draw", type: "AWM" },
+    { text: "Recently, I'm still exploring what this is for me", type: "IS" },
+  ]},
+  { q: "A domme you've been serving ghosts you. You feel:", opts: [
+    { text: "Frustrated, I need to find a replacement for the relief", type: "CFE" },
+    { text: "Rejected, like I wasn't good enough", type: "PSA" },
+    { text: "Heartbroken, way more than the situation seems to justify", type: "DS" },
+    { text: "Restless, the intensity is missing and nothing else fills it", type: "AWM" },
+    { text: "Lost, like I can't see that part of myself anymore", type: "IS" },
+  ]},
+  { q: "The word that fits you best right now:", opts: [
+    { text: "Tired", type: "CFE" },
+    { text: "Driven", type: "PSA" },
+    { text: "Loyal", type: "DS" },
+    { text: "Wired", type: "AWM" },
+    { text: "Searching", type: "IS" },
+  ]},
+  { q: "How do you feel about people in your life knowing about this?", opts: [
+    { text: "They'd never understand because my public life is all about being in control", type: "CFE" },
+    { text: "Complicated, I can't explain why I need recognition this way", type: "PSA" },
+    { text: "Private, the devotion is sacred and not for public consumption", type: "DS" },
+    { text: "Secret, the intensity would sound alarming out of context", type: "AWM" },
+    { text: "Still deciding because I'm not sure what this is yet, so how would I explain it?", type: "IS" },
+  ]},
+  { q: "You approach a new domme by:", opts: [
+    { text: "Being respectful and direct. I know what I need", type: "CFE" },
+    { text: "Showing what I can offer and proving my value upfront", type: "PSA" },
+    { text: "Quietly. A comment here, a small gesture there. Building slowly.", type: "DS" },
+    { text: "A tribute. Actions speak louder than introductions.", type: "AWM" },
+    { text: "Watching first, figuring out if she sees people or just uses them", type: "IS" },
+  ]},
+  { q: "The thing you need most from a domme is:", opts: [
+    { text: "Certainty. She decides, I follow, no negotiation.", type: "CFE" },
+    { text: "Standards, clear ones, and recognition when I meet them", type: "PSA" },
+    { text: "Acceptance. Let me serve, that's all I'm asking.", type: "DS" },
+    { text: "Containment. She holds the limit I can't hold myself.", type: "AWM" },
+    { text: "Understanding. See what I'm really doing here, not just the surface.", type: "IS" },
+  ]},
+  { q: "When this dynamic isn't available to you, you:", opts: [
+    { text: "Feel the decision fatigue pile up with no release valve", type: "CFE" },
+    { text: "Start performing harder in other areas of life to get noticed", type: "PSA" },
+    { text: "Feel like something meaningful is missing, a quiet ache", type: "DS" },
+    { text: "Get restless and look for intensity somewhere else", type: "AWM" },
+    { text: "Feel like a part of me goes back into hiding", type: "IS" },
+  ]},
+  { q: "What 'too much' looks like for you:", opts: [
+    { text: "When I start needing sessions just to function at work", type: "CFE" },
+    { text: "When I'm spending more and feeling less recognized", type: "PSA" },
+    { text: "When I realize I care more about the dynamic than she does", type: "DS" },
+    { text: "When I look at my bank account the next day and feel sick", type: "AWM" },
+    { text: "When the sub role starts feeling more real than my actual life", type: "IS" },
+  ]},
+  { q: "A domme tells you 'no more tonight.' You feel:", opts: [
+    { text: "Relieved because she's in charge, which is the whole point", type: "CFE" },
+    { text: "A little rejected, like did I not do enough?", type: "PSA" },
+    { text: "Grateful because she's protecting the dynamic, not just taking", type: "DS" },
+    { text: "Frustrated AND relieved. I needed that boundary", type: "AWM" },
+    { text: "Curious about what made her decide that and what it means", type: "IS" },
+  ]},
+  { q: "If you could have one thing from this experience, it would be:", opts: [
+    { text: "Peace. My mind going quiet for once.", type: "CFE" },
+    { text: "Being told 'you're enough' and actually believing it", type: "PSA" },
+    { text: "Finding someone worthy of what I have to give", type: "DS" },
+    { text: "That peak feeling, but without the crash after", type: "AWM" },
+    { text: "Knowing who I actually am underneath everything else", type: "IS" },
+  ]},
+  { q: "The part of this you'd never say out loud:", opts: [
+    { text: "I'm exhausted by my own authority and nobody knows", type: "CFE" },
+    { text: "I'm performing for a recognition that never comes in real life", type: "PSA" },
+    { text: "The depth of my devotion would probably scare most people", type: "DS" },
+    { text: "The amounts are getting bigger and I'm not sure I can stop", type: "AWM" },
+    { text: "This is the only place I feel like myself, and that terrifies me", type: "IS" },
+  ]},
+  { q: "Right now, you're taking this quiz because:", opts: [
+    { text: "I want to understand why I need this release so badly", type: "CFE" },
+    { text: "I want to know if what I'm looking for even exists", type: "PSA" },
+    { text: "I want to find out if my devotion is healthy or too much", type: "DS" },
+    { text: "I need to know if what I'm feeling is normal", type: "AWM" },
+    { text: "I'm trying to figure out who I am in all of this", type: "IS" },
+  ]},
+];
+
+function shuffleArray(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+const CONFIG = {
+  payhipLinks: {
+    subExtendedResults: "REPLACE",
+    subDynamicBlueprint: "REPLACE",
+    dommeQuiz: "REPLACE",
+  },
+};
+
+function SubQuiz() {
+  const [screen, setScreen] = useState("intro");
+  const [currentQ, setCurrentQ] = useState(0);
+  const [answers, setAnswers] = useState([]);
+  const [shuffledOpts, setShuffledOpts] = useState([]);
+  const [visible, setVisible] = useState(true);
+  const [animating, setAnimating] = useState(false);
+  const [selectedIdx, setSelectedIdx] = useState(null);
+  const [extendedUnlocked, setExtendedUnlocked] = useState(false);
+  const [email, setEmail] = useState("");
+  const [shareCount, setShareCount] = useState(0);
+  const [showCitations, setShowCitations] = useState(false);
+
+  useEffect(() => {
+    if (screen === "quiz") setShuffledOpts(shuffleArray(QUESTIONS[currentQ].opts));
+  }, [currentQ, screen]);
+
+  const transition = (fn) => {
+    if (animating) return;
+    setAnimating(true); setVisible(false);
+    setTimeout(() => { fn(); setVisible(true); setAnimating(false); }, 250);
+  };
+
+  const handleAnswer = (type, idx) => {
+    if (animating) return;
+    setSelectedIdx(idx);
+    setTimeout(() => {
+      setAnswers([...answers, type]); setSelectedIdx(null);
+      if (currentQ < QUESTIONS.length - 1) transition(() => setCurrentQ(currentQ + 1));
+      else transition(() => setScreen("result"));
+    }, 200);
+  };
+
+  const goBack = () => {
+    if (animating || currentQ === 0) return;
+    setAnswers(answers.slice(0, -1));
+    transition(() => setCurrentQ(currentQ - 1));
+  };
+
+  const calcScores = () => {
+    const scores = { CFE: 0, PSA: 0, DS: 0, AWM: 0, IS: 0 };
+    answers.forEach((t) => scores[t]++);
+    const total = answers.length || 1;
+    const pcts = {};
+    Object.keys(scores).forEach((k) => pcts[k] = Math.round((scores[k] / total) * 100));
+    const sorted = Object.entries(pcts).sort((a, b) => b[1] - a[1]);
+    return { pcts, primary: sorted[0][0], secondary: sorted[1][0], sorted };
+  };
+
+  const handleShare = (platform) => {
+    const texts = {
+      twitter: "took a quiz about what drives submission and honestly learned something about myself, no judgment, just insight.",
+      instagram: "understanding your submission, this quiz is actually well done",
+      facebook: "there's a research-based quiz about submission styles, private results, zero shaming, genuinely interesting.",
+    };
+    const urls = {
+      twitter: `https://twitter.com/intent/tweet?text=${encodeURIComponent(texts.twitter)}`,
+      instagram: "https://www.instagram.com/",
+      facebook: `https://www.facebook.com/sharer/sharer.php?quote=${encodeURIComponent(texts.facebook)}`,
+    };
+    window.open(urls[platform], "_blank");
+    setShareCount((c) => c + 1);
+  };
+
+  const C = { bg: "#111010", cream: "#F5F0E8", gold: "#C9A84C", mute: "#7A756B", cardBg: "#1C1A17", cardBorder: "#2A2724" };
+  const fadeStyle = { opacity: visible ? 1 : 0, transform: visible ? "translateY(0)" : "translateY(8px)", transition: "opacity 0.25s ease, transform 0.25s ease" };
+  const pill = (bg, color, extra = {}) => ({ width: "100%", padding: "16px 24px", fontSize: 16, fontWeight: 700, backgroundColor: bg, color, border: bg === "transparent" ? `1.5px solid ${C.cardBorder}` : "none", borderRadius: 50, cursor: "pointer", marginBottom: 10, letterSpacing: 0.5, ...extra });
+
+  if (screen === "intro") {
+    return (
+      <div style={{ minHeight: "100vh", backgroundColor: C.bg, display: "flex", alignItems: "center", justifyContent: "center", padding: 20, fontFamily: "'Inter', system-ui, sans-serif" }}>
+        <div style={{ maxWidth: 440, textAlign: "center", color: C.cream, ...fadeStyle }}>
+          <div style={{ fontSize: 13, letterSpacing: 4, color: C.gold, textTransform: "uppercase", fontWeight: 700, marginBottom: 12 }}>Powered Play</div>
+          <h1 style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: 32, fontWeight: 700, lineHeight: 1.2, marginBottom: 16 }}>Understanding<br />Your Submission</h1>
+          <p style={{ fontSize: 15, color: C.mute, lineHeight: 1.6, marginBottom: 8 }}>Five types. Five different reasons. Yours is specific, and knowing it changes everything.</p>
+          <p style={{ fontSize: 14, color: C.mute, marginBottom: 12 }}>20 questions · About 8 minutes · Private results</p>
+          <p style={{ fontSize: 13, color: C.mute, marginBottom: 32, fontStyle: "italic" }}>This assessment explores submission through the lens of financial domination: the psychology of power, money, and surrender.</p>
+          <button onClick={() => transition(() => setScreen("quiz"))} style={pill(C.gold, C.bg)}>Start the Assessment →</button>
+          <p style={{ fontSize: 11, color: C.mute, marginTop: 20 }}>Not Professional Advice © 2026 Powered Play.</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (screen === "quiz") {
+    const progress = ((currentQ + 1) / QUESTIONS.length) * 100;
+    return (
+      <div style={{ minHeight: "100vh", backgroundColor: C.bg, display: "flex", alignItems: "center", justifyContent: "center", padding: 20, fontFamily: "'Inter', system-ui, sans-serif" }}>
+        <div style={{ maxWidth: 440, width: "100%", color: C.cream, ...fadeStyle }}>
+          {currentQ > 0 && <button onClick={goBack} style={{ background: "none", border: "none", color: C.mute, fontSize: 14, cursor: "pointer", marginBottom: 16, padding: 0 }}>← Back</button>}
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 24 }}>
+            <div style={{ flex: 1, height: 6, backgroundColor: "#222", borderRadius: 3, overflow: "hidden" }}>
+              <div style={{ height: "100%", width: `${progress}%`, backgroundColor: C.gold, borderRadius: 3, transition: "width 0.4s cubic-bezier(0.4,0,0.2,1)" }} />
+            </div>
+            <span style={{ fontSize: 13, color: C.mute, fontWeight: 600 }}>{currentQ + 1}/{QUESTIONS.length}</span>
+          </div>
+          <h2 style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: 22, lineHeight: 1.35, marginBottom: 24, fontWeight: 600 }}>{QUESTIONS[currentQ].q}</h2>
+          {shuffledOpts.map((opt, i) => {
+            const sel = selectedIdx === i;
+            return (
+              <button key={`${currentQ}-${i}`} onClick={() => handleAnswer(opt.type, i)} style={{
+                display: "block", width: "100%", padding: "16px 20px", fontSize: 15, lineHeight: 1.5,
+                backgroundColor: sel ? C.gold : C.cardBg, color: sel ? C.bg : C.cream,
+                border: `1.5px solid ${sel ? C.gold : C.cardBorder}`, borderRadius: 14,
+                cursor: "pointer", textAlign: "left", marginBottom: 8, transition: "all 0.15s ease",
+                fontWeight: sel ? 600 : 400, transform: sel ? "scale(0.98)" : "scale(1)",
+              }}>{opt.text}</button>
+            );
+          })}
+          <p style={{ fontSize: 11, color: C.mute, marginTop: 20, textAlign: "center" }}>Not Professional Advice © 2026 Powered Play.</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (screen === "result") {
+    const { pcts, primary, secondary, sorted } = calcScores();
+    const p = TYPES[primary];
+    const s = TYPES[secondary];
+
+    return (
+      <div style={{ minHeight: "100vh", backgroundColor: C.bg, display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "40px 20px", fontFamily: "'Inter', system-ui, sans-serif" }}>
+        <div style={{ maxWidth: 480, width: "100%", color: C.cream, ...fadeStyle }}>
+          <div style={{ fontSize: 13, letterSpacing: 4, color: C.gold, textTransform: "uppercase", fontWeight: 700, marginBottom: 20, textAlign: "center" }}>Your Result</div>
+          <div style={{ textAlign: "center", marginBottom: 8 }}><span style={{ fontSize: 48 }}>{p.emoji}</span></div>
+          <h1 style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: 30, fontWeight: 700, textAlign: "center", color: p.color, marginBottom: 8 }}>{p.name}</h1>
+          <p style={{ fontSize: 16, color: C.mute, textAlign: "center", fontStyle: "italic", marginBottom: 24 }}>{p.tagline}</p>
+          <p style={{ fontSize: 16, lineHeight: 1.7, marginBottom: 24 }}>{p.shortDesc}</p>
+
+          <div style={{ marginBottom: 32 }}>
+            {sorted.map(([key, pct]) => (
+              <div key={key} style={{ marginBottom: 10 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
+                  <span style={{ fontSize: 13, fontWeight: 600, color: TYPES[key].color }}>{TYPES[key].short}</span>
+                  <span style={{ fontSize: 13, color: C.mute }}>{pct}%</span>
+                </div>
+                <div style={{ height: 8, backgroundColor: "#222", borderRadius: 4, overflow: "hidden" }}>
+                  <div style={{ height: "100%", width: `${pct}%`, backgroundColor: TYPES[key].color, borderRadius: 4, transition: "width 1s cubic-bezier(0.4,0,0.2,1)" }} />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <p style={{ fontSize: 15, lineHeight: 1.6, marginBottom: 8 }}><strong style={{ color: s.color }}>Your second strongest: {s.name}</strong></p>
+          <p style={{ fontSize: 14, color: C.mute, lineHeight: 1.6, marginBottom: 32 }}>
+            That pairing means you bring {p.short.toLowerCase()} energy as your base, shaped by {s.short.toLowerCase()} tendencies underneath. Most people aren't just one thing. the blend is where the real insight lives.
+          </p>
+
+          <div style={{ width: 48, height: 2, backgroundColor: C.gold, margin: "0 auto 28px" }} />
+
+          {!extendedUnlocked ? (
+            <div style={{ backgroundColor: C.cardBg, borderRadius: 16, padding: 24, border: `1px solid ${C.cardBorder}`, marginBottom: 32 }}>
+              <h3 style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: 20, marginBottom: 8, textAlign: "center" }}>There's more to your result</h3>
+              <p style={{ fontSize: 14, color: C.mute, lineHeight: 1.6, textAlign: "center", marginBottom: 20 }}>
+                Your full breakdown shows which domme types actually fit you, your specific risk patterns, what healthy boundaries look like for your type, and the research behind it all.
+              </p>
+              <p style={{ fontSize: 13, fontWeight: 700, color: C.gold, textAlign: "center", marginBottom: 12 }}>Option 1: Share to unlock (free)</p>
+              <input type="email" placeholder="your@email.com" value={email} onChange={(e) => setEmail(e.target.value)}
+                style={{ width: "100%", padding: "14px 16px", fontSize: 15, backgroundColor: C.bg, color: C.cream, border: `1.5px solid ${C.cardBorder}`, borderRadius: 50, marginBottom: 10, boxSizing: "border-box", outline: "none" }} />
+              <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
+                {["twitter", "instagram", "facebook"].map((pl) => (
+                  <button key={pl} onClick={() => handleShare(pl)} style={{ flex: 1, padding: "10px", fontSize: 12, fontWeight: 700, borderRadius: 50, border: `1.5px solid ${C.cardBorder}`, backgroundColor: "transparent", color: C.cream, cursor: "pointer" }}>
+                    {pl === "twitter" ? "X" : pl === "instagram" ? "IG" : "FB"}
+                  </button>
+                ))}
+              </div>
+              {shareCount >= 3 && email.includes("@") && (
+                <button onClick={() => setExtendedUnlocked(true)} style={pill(C.gold, C.bg, { marginTop: 8 })}>Unlock My Full Results</button>
+              )}
+              {shareCount > 0 && shareCount < 3 && (
+                <p style={{ fontSize: 12, color: C.mute, textAlign: "center" }}>{3 - shareCount} more share{3 - shareCount > 1 ? "s" : ""} to unlock</p>
+              )}
+              <div style={{ width: 48, height: 1, backgroundColor: C.cardBorder, margin: "20px auto" }} />
+              <p style={{ fontSize: 13, fontWeight: 700, color: C.gold, textAlign: "center", marginBottom: 10 }}>Option 2: Instant unlock</p>
+              <button onClick={() => window.open(CONFIG.payhipLinks.subExtendedResults, "_blank")} style={pill(C.gold, C.bg)}>Unlock Full Results. $5</button>
+              <p style={{ fontSize: 12, color: C.mute, textAlign: "center" }}>No sharing needed. Instant access.</p>
+            </div>
+          ) : (
+            <div style={{ marginBottom: 32 }}>
+              <div style={{ backgroundColor: C.cardBg, borderRadius: 16, padding: 24, border: `1px solid ${p.color}30`, marginBottom: 16 }}>
+                <h3 style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: 20, color: p.color, marginBottom: 16 }}>{p.name}. Full Breakdown</h3>
+                {p.extendedDesc.split("\n\n").map((para, i) => <p key={i} style={{ fontSize: 15, lineHeight: 1.7, marginBottom: 12 }}>{para}</p>)}
+              </div>
+              <div style={{ backgroundColor: C.cardBg, borderRadius: 16, padding: 24, border: `1px solid ${C.cardBorder}`, marginBottom: 16 }}>
+                <h4 style={{ fontSize: 15, fontWeight: 700, color: C.gold, marginBottom: 8 }}>Best domme matches for your type</h4>
+                <p style={{ fontSize: 14, lineHeight: 1.6, color: C.mute }}>{p.compatibility}</p>
+              </div>
+              <div style={{ backgroundColor: C.cardBg, borderRadius: 16, padding: 24, border: `1px solid ${C.cardBorder}`, marginBottom: 16 }}>
+                <h4 style={{ fontSize: 15, fontWeight: 700, color: "#E85B5B", marginBottom: 8 }}>Your #1 risk</h4>
+                <p style={{ fontSize: 14, lineHeight: 1.6, color: C.mute }}>{p.risk}</p>
+              </div>
+              <div style={{ backgroundColor: C.cardBg, borderRadius: 16, padding: 24, border: `1px solid ${C.cardBorder}`, marginBottom: 16 }}>
+                <h4 style={{ fontSize: 15, fontWeight: 700, color: "#4A9B6F", marginBottom: 8 }}>Your key boundary</h4>
+                <p style={{ fontSize: 14, lineHeight: 1.6, color: C.mute }}>{p.boundary}</p>
+              </div>
+              <button onClick={() => setShowCitations(!showCitations)} style={{ background: "none", border: "none", color: C.gold, fontSize: 13, cursor: "pointer", fontWeight: 600, padding: 0, marginBottom: showCitations ? 12 : 0 }}>
+                {showCitations ? "Hide Research ▲" : "See the Research ▼"}
+              </button>
+              {showCitations && (
+                <div style={{ fontSize: 12, color: C.mute, lineHeight: 1.6, marginTop: 8 }}>
+                  <p>• Sagarin et al. (2016). Effects of BDSM Role and Flow on Cognitive Performance and Cortisol.</p>
+                  <p>• Ambler et al. (2017). Consensual BDSM Facilitates Role-Specific Altered States of Consciousness.</p>
+                  <p>• De Neef et al. (2019). BDSM From an Integrative Biopsychosocial Perspective.</p>
+                  <p>• Durkin (2007). Show Me the Money: Cybershrews and Online Money Masochists.</p>
+                  <p>• McCracken & Brooks-Gordon (2021). Findommes, Cybermediated Sex Work, and Rinsing.</p>
+                  <p>• Griffiths (2016). The Psychology of Financial Dominatrixes.</p>
+                  <p>• Primary: "How a Paypig Chooses Who to Serve." Medium, 2025.</p>
+                  <p>• Primary: "Findom. A Domme's Perspective." Medium, 2024.</p>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div style={{ backgroundColor: C.cardBg, borderRadius: 16, padding: 24, border: `1.5px solid ${C.gold}30`, marginBottom: 32 }}>
+            <h3 style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: 20, marginBottom: 8, textAlign: "center" }}>Get Your {p.short} Blueprint</h3>
+            <p style={{ fontSize: 14, color: C.mute, lineHeight: 1.6, textAlign: "center", marginBottom: 16 }}>
+              You know your type. Now build the system that protects it. who fits you, what to spend, how to communicate your boundaries, and a monthly check-in. AI-powered, matched to your specific type.
+            </p>
+            <button onClick={() => window.open(CONFIG.payhipLinks.subDynamicBlueprint, "_blank")} style={pill(C.gold, C.bg)}>Get My Blueprint. $20</button>
+          </div>
+
+          <div style={{ textAlign: "center", marginBottom: 32 }}>
+            <p style={{ fontSize: 14, color: C.mute, marginBottom: 10 }}>Curious about the other side?</p>
+            <button onClick={() => window.open(CONFIG.payhipLinks.dommeQuiz, "_blank")} style={pill("transparent", C.cream, { fontSize: 14 })}>Take the Domme Quiz. $5</button>
+          </div>
+
+          <button onClick={() => { setAnswers([]); setCurrentQ(0); setExtendedUnlocked(false); setShareCount(0); setEmail(""); transition(() => setScreen("intro")); }}
+            style={pill("transparent", C.mute, { fontSize: 14, marginBottom: 24 })}>Retake Quiz</button>
+
+          <p style={{ fontSize: 11, color: C.mute, textAlign: "center", lineHeight: 1.5 }}>
+            Based on published research in financial domination, submission psychology, and neuroscience.
+            <br />Not Professional Advice No guaranteed outcomes.
+            <br />© 2026 Powered Play. All rights reserved.
+          </p>
+        </div>
+      </div>
+    );
+  }
+  return null;
+}
+
+
+
+function CodeGate() {
+  const C = { bg: "#111010", cream: "#F5F0E8", gold: "#C9A84C", mute: "#7A756B", cardBg: "#1C1A17", cardBorder: "#2A2724", red: "#E85B5B" };
+  const [code, setCode] = useState("");
+  const [checking, setChecking] = useState(false);
+  const [error, setError] = useState(null);
+  const [expired, setExpired] = useState(false);
+  const [validated, setValidated] = useState(false);
+  const [usesRemaining, setUsesRemaining] = useState(null);
+
+  const pill = (bg, color, extra = {}) => ({
+    width: "100%", padding: "16px 24px", fontSize: 16, fontWeight: 700,
+    backgroundColor: bg, color, border: bg === "transparent" ? "1.5px solid " + C.cardBorder : "none",
+    borderRadius: 50, cursor: "pointer", marginBottom: 10, letterSpacing: 0.5, ...extra,
+  });
+
+  const handleSubmit = async (e) => {
+    if (e) e.preventDefault();
+    if (checking) return;
+    const cleaned = code.trim().toUpperCase();
+    if (cleaned.length !== 8) {
+      setError("Please enter your 8-character code.");
+      return;
+    }
+    setChecking(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/validate-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: cleaned, quiz: QUIZ_TYPE }),
+      });
+      const data = await res.json();
+      if (data.valid) {
+        setUsesRemaining(data.usesRemaining);
+        setValidated(true);
+      } else if (data.expired) {
+        setExpired(true);
+      } else {
+        setError(data.reason || "Code not recognized.");
+      }
+    } catch (err) {
+      setError("Connection error. Please try again.");
+    }
+    setChecking(false);
+  };
+
+  if (validated) {
+    return React.createElement(SubQuiz);
+  }
+
+  if (expired) {
+    return (
+      <div style={{ minHeight: "100vh", backgroundColor: C.bg, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
+        <div style={{ maxWidth: 420, textAlign: "center", color: C.cream }}>
+          <div style={{ fontSize: 13, letterSpacing: 4, color: C.gold, textTransform: "uppercase", fontWeight: 700, marginBottom: 16 }}>Powered Play</div>
+          <h1 style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: 28, fontWeight: 700, marginBottom: 16, color: C.red }}>Code Expired</h1>
+          <p style={{ fontSize: 15, color: C.mute, lineHeight: 1.6, marginBottom: 32 }}>
+            This code has been used 2 times and is no longer active. Want to take the assessment again? Grab a fresh code below.
+          </p>
+          <button onClick={() => window.open(PURCHASE_LINK, "_blank")} style={pill(C.gold, C.bg)}>
+            Get a new access code, $5
+          </button>
+          <p style={{ fontSize: 11, color: C.mute, marginTop: 20 }}>Not Professional Advice &copy; 2026 Powered Play</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ minHeight: "100vh", backgroundColor: C.bg, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
+      <div style={{ maxWidth: 420, textAlign: "center", color: C.cream }}>
+        <div style={{ fontSize: 13, letterSpacing: 4, color: C.gold, textTransform: "uppercase", fontWeight: 700, marginBottom: 16 }}>Powered Play</div>
+        <h1 style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: 28, fontWeight: 700, marginBottom: 12 }}>Enter Your Access Code</h1>
+        <p style={{ fontSize: 14, color: C.mute, lineHeight: 1.6, marginBottom: 24 }}>
+          Your 8-character code is in the confirmation email from your purchase. Each code works for 2 assessment attempts.
+        </p>
+        <form onSubmit={handleSubmit}>
+          <input
+            type="text"
+            value={code}
+            onChange={(e) => setCode(e.target.value.toUpperCase())}
+            placeholder="XXXXXXXX"
+            maxLength={8}
+            autoFocus
+            autoCapitalize="characters"
+            autoCorrect="off"
+            spellCheck={false}
+            style={{
+              width: "100%", padding: "18px 20px", fontSize: 22, fontWeight: 700,
+              backgroundColor: C.cardBg, color: C.cream, textAlign: "center",
+              border: "1.5px solid " + (error ? C.red : C.cardBorder), borderRadius: 14,
+              marginBottom: 12, outline: "none", letterSpacing: 6, fontFamily: "monospace",
+            }}
+          />
+          {error && <p style={{ color: C.red, fontSize: 13, marginBottom: 12 }}>{error}</p>}
+          <button type="submit" onClick={handleSubmit} disabled={checking} style={pill(C.gold, C.bg, { opacity: checking ? 0.6 : 1 })}>
+            {checking ? "Checking..." : "Start Assessment"}
+          </button>
+        </form>
+        <p style={{ fontSize: 12, color: C.mute, marginTop: 20, lineHeight: 1.5 }}>
+          Lost your code? Check your Payhip confirmation email or reply to it for help.
+        </p>
+        <p style={{ fontSize: 11, color: C.mute, marginTop: 24 }}>Not Professional Advice &copy; 2026 Powered Play</p>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(CodeGate));
+</script>
+</body>
+</html>

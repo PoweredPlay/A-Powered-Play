@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Powered Play</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background-color:#111010;font-family:'Inter',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+::selection{background:#C9A84C;color:#111010}
+input::placeholder{color:#555}
+</style>
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState, useEffect, useRef} = React;
+
+const QUESTIONS = [
+  {
+    q: "A conversation is going nowhere. You:",
+    options: [
+      { text: "Take the wheel because you know where this should go", score: 2 },
+      { text: "Steer it quietly without them noticing", score: 1 },
+      { text: "Follow their lead and see what happens", score: -1 },
+      { text: "Check out, not worth the energy", score: 0 },
+    ],
+  },
+  {
+    q: "Someone hands you an over-the-top gift. First feeling?",
+    options: [
+      { text: "I deserve nice things, obviously", score: 2 },
+      { text: "A little weird about the power shift", score: 0 },
+      { text: "Grateful and want to give something back", score: -1 },
+      { text: "Thrilled someone actually noticed me", score: -2 },
+    ],
+  },
+  {
+    q: "In a negotiation, you win by:",
+    options: [
+      { text: "Setting the terms and not budging", score: 2 },
+      { text: "Figuring out what they want and using it", score: 1 },
+      { text: "Letting them think they won", score: -1 },
+      { text: "Honestly, you avoid negotiations", score: -2 },
+    ],
+  },
+  {
+    q: "Power dynamics in your fantasies look like:",
+    options: [
+      { text: "I'm the one in charge", score: 2 },
+      { text: "The tension between both sides", score: 0 },
+      { text: "I give up control to someone who earned it", score: -2 },
+      { text: "Still figuring it out, and that's why I'm here", score: 0 },
+    ],
+  },
+  {
+    q: "Money in a relationship is:",
+    options: [
+      { text: "Proof of your standards", score: 2 },
+      { text: "A tool for whoever holds it", score: 1 },
+      { text: "A way to show love or loyalty", score: -2 },
+      { text: "Something you'd rather not think about", score: -1 },
+    ],
+  },
+  {
+    q: "What drains you faster?",
+    options: [
+      { text: "Having to explain yourself", score: 2 },
+      { text: "Pretending to be someone you're not", score: 1 },
+      { text: "Not knowing what's expected of you", score: -2 },
+      { text: "Doing emotional work nobody notices", score: -1 },
+    ],
+  },
+  {
+    q: "Someone controlling your money sounds:",
+    options: [
+      { text: "Like something I'd do to someone else", score: 2 },
+      { text: "Interesting in theory", score: 0 },
+      { text: "Like something I'd give to the right person", score: -2 },
+      { text: "Uncomfortable", score: -1 },
+    ],
+  },
+];
+
+const CONFIG = {
+  payhipLinks: {
+    dommeQuiz: "REPLACE",
+    subQuiz: "REPLACE",
+    bothQuizzes: "REPLACE",
+  },
+  teaserQuizUrl: "REPLACE_WITH_DEPLOYED_TEASER_URL",
+};
+
+function shuffleArray(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function getInterpretation(domPct) {
+  if (domPct >= 75) return "You lean hard toward dominance. Your instincts are to set the rules and let others figure out how to meet them. That submissive sliver? It shows up as selective softness for the rare person who's earned it.";
+  if (domPct >= 60) return "You're mostly dominant. Being in charge comes natural to you, but there's a real part of you that knows what it feels like to let go, and you're picky about when you do.";
+  if (domPct >= 45) return "You're genuinely both. Most people pick a lane, but you hold both sides with real weight. That's rarer and way more interesting than you think.";
+  if (domPct >= 30) return "You lean submissive. You're drawn to giving up control, but only to someone who's worth it. That dominant streak? It's your quality filter. You don't hand power to just anyone.";
+  return "You lean strongly toward submission. Something clicks when someone else takes the lead. It's not weakness. It's knowing exactly what you want and being real about it.";
+}
+
+function PowerSplitQuiz() {
+  const [screen, setScreen] = useState("age-gate");
+  const [currentQ, setCurrentQ] = useState(0);
+  const [answers, setAnswers] = useState([]);
+  const [shuffledOptions, setShuffledOptions] = useState([]);
+  const [animating, setAnimating] = useState(false);
+  const [visible, setVisible] = useState(true);
+  const [email, setEmail] = useState("");
+  const [emailSent, setEmailSent] = useState(false);
+  const [selectedIdx, setSelectedIdx] = useState(null);
+  // Code gate state
+  const [codeInput, setCodeInput] = useState("");
+  const [codeChecking, setCodeChecking] = useState(false);
+  const [codeError, setCodeError] = useState(null);
+  const [codeExpired, setCodeExpired] = useState(false);
+
+  useEffect(() => {
+    if (screen === "quiz") setShuffledOptions(shuffleArray(QUESTIONS[currentQ].options));
+  }, [currentQ, screen]);
+
+  const transition = (fn) => {
+    if (animating) return;
+    setAnimating(true); setVisible(false);
+    setTimeout(() => { fn(); setVisible(true); setAnimating(false); }, 250);
+  };
+
+  const handleAnswer = (score, idx) => {
+    if (animating) return;
+    setSelectedIdx(idx);
+    setTimeout(() => {
+      const newAnswers = [...answers, score];
+      setAnswers(newAnswers); setSelectedIdx(null);
+      if (currentQ < QUESTIONS.length - 1) transition(() => setCurrentQ(currentQ + 1));
+      else transition(() => setScreen("result"));
+    }, 200);
+  };
+
+  const goBack = () => {
+    if (animating || currentQ === 0) return;
+    setAnswers(answers.slice(0, -1));
+    transition(() => setCurrentQ(currentQ - 1));
+  };
+
+  const calcResult = () => {
+    const maxDom = QUESTIONS.length * 2;
+    const maxSub = QUESTIONS.length * 2;
+    const raw = answers.reduce((sum, s) => sum + s, 0);
+    const normalized = (raw + maxSub) / (maxDom + maxSub);
+    const domPct = Math.round(normalized * 100);
+    return { domPct, subPct: 100 - domPct };
+  };
+
+  const handleShare = (platform) => {
+    const { domPct, subPct } = calcResult();
+    const url = CONFIG.teaserQuizUrl;
+    const texts = {
+      twitter: `just found out I'm ${domPct}% dominant and ${subPct}% submissive... this quiz hit different ${url}`,
+      instagram: `${domPct}% dominant. ${subPct}% submissive. didn't expect that. ${url}`,
+      facebook: `this power dynamics quiz is actually good?? free, private results, real research behind it ${url}`,
+    };
+    const urls = {
+      twitter: `https://twitter.com/intent/tweet?text=${encodeURIComponent(texts.twitter)}`,
+      instagram: `https://www.instagram.com/`,
+      facebook: `https://www.facebook.com/sharer/sharer.php?quote=${encodeURIComponent(texts.facebook)}`,
+    };
+    window.open(urls[platform], "_blank");
+  };
+
+  const handleCodeSubmit = async (e) => {
+    if (e) e.preventDefault();
+    if (codeChecking) return;
+    const cleaned = codeInput.trim().toUpperCase();
+    if (cleaned.length !== 8) {
+      setCodeError("Please enter your 8-character code.");
+      return;
+    }
+    setCodeChecking(true);
+    setCodeError(null);
+    try {
+      const res = await fetch("/api/validate-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: cleaned, quiz: "auto" }),
+      });
+      const data = await res.json();
+      if (data.valid) {
+        // Route to the correct quiz page
+        window.location.href = data.quiz === "domme" ? "/domme-quiz.html" : "/sub-quiz.html";
+      } else if (data.expired) {
+        setCodeExpired(true);
+      } else {
+        setCodeError(data.reason || "Code not recognized.");
+      }
+    } catch (err) {
+      setCodeError("Connection error. Please try again.");
+    }
+    setCodeChecking(false);
+  };
+
+  const C = { bg: "#111010", cream: "#F5F0E8", gold: "#C9A84C", mute: "#7A756B", cardBg: "#1C1A17", cardBorder: "#2A2724", domme: "#E8963F", sub: "#9B6FBF", red: "#E85B5B" };
+  const fadeStyle = { opacity: visible ? 1 : 0, transform: visible ? "translateY(0)" : "translateY(8px)", transition: "opacity 0.25s ease, transform 0.25s ease" };
+  const pill = (bg, color, extra = {}) => ({ width: "100%", padding: "16px 24px", fontSize: 16, fontWeight: 700, backgroundColor: bg, color, border: bg === "transparent" ? `1.5px solid ${C.cardBorder}` : "none", borderRadius: 50, cursor: "pointer", marginBottom: 10, letterSpacing: 0.5, ...extra });
+
+  // --- AGE GATE ---
+  if (screen === "age-gate") {
+    return (
+      <div style={{ minHeight: "100vh", backgroundColor: C.bg, display: "flex", alignItems: "center", justifyContent: "center", padding: 20, fontFamily: "'Inter', system-ui, sans-serif" }}>
+        <div style={{ maxWidth: 420, textAlign: "center", color: C.cream }}>
+          <div style={{ fontSize: 13, letterSpacing: 4, color: C.gold, textTransform: "uppercase", fontWeight: 700, marginBottom: 16 }}>Powered Play</div>
+          <h1 style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: 28, fontWeight: 700, marginBottom: 16 }}>Before we start</h1>
+          <p style={{ fontSize: 15, color: C.mute, lineHeight: 1.6, marginBottom: 32 }}>This quiz explores power dynamics and touches on adult themes including financial domination.<br /><br />You need to be 18 or older to continue.</p>
+          <button onClick={() => transition(() => setScreen("landing"))} style={pill(C.gold, C.bg)}>I'm 18+, Let's Go</button>
+          <p style={{ fontSize: 12, color: C.mute, marginTop: 12 }}>Not Professional Advice &copy; 2026 Powered Play</p>
+        </div>
+      </div>
+    );
+  }
+
+  // --- LANDING ---
+  if (screen === "landing") {
+    return (
+      <div style={{ minHeight: "100vh", backgroundColor: C.bg, display: "flex", alignItems: "center", justifyContent: "center", padding: 20, fontFamily: "'Inter', system-ui, sans-serif" }}>
+        <div style={{ maxWidth: 440, textAlign: "center", color: C.cream, ...fadeStyle }}>
+          <div style={{ fontSize: 13, letterSpacing: 4, color: C.gold, textTransform: "uppercase", fontWeight: 700, marginBottom: 24 }}>Powered Play</div>
+          <button onClick={() => transition(() => setScreen("quiz"))} style={pill(C.gold, C.bg, { fontSize: 18, padding: "18px 24px" })}>Power Split Quiz</button>
+          <p style={{ fontSize: 13, color: C.mute, marginBottom: 32 }}>Free &middot; 7 questions &middot; 2 minutes</p>
+          <button onClick={() => transition(() => setScreen("code-entry"))} style={{ background: "none", border: "none", color: C.mute, fontSize: 14, cursor: "pointer", letterSpacing: 0.5, padding: "8px 0" }}>Assessment Access Code</button>
+          <p style={{ fontSize: 11, color: C.mute, marginTop: 40 }}>Not Professional Advice &copy; 2026 Powered Play</p>
+        </div>
+      </div>
+    );
+  }
+
+  // --- CODE ENTRY ---
+  if (screen === "code-entry") {
+    if (codeExpired) {
+      return (
+        <div style={{ minHeight: "100vh", backgroundColor: C.bg, display: "flex", alignItems: "center", justifyContent: "center", padding: 20, fontFamily: "'Inter', system-ui, sans-serif" }}>
+          <div style={{ maxWidth: 420, textAlign: "center", color: C.cream }}>
+            <div style={{ fontSize: 13, letterSpacing: 4, color: C.gold, textTransform: "uppercase", fontWeight: 700, marginBottom: 16 }}>Powered Play</div>
+            <h1 style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: 28, fontWeight: 700, marginBottom: 16, color: C.red }}>Code Expired</h1>
+            <p style={{ fontSize: 15, color: C.mute, lineHeight: 1.6, marginBottom: 32 }}>
+              This code has been used 2 times and is no longer active. Want to take the assessment again? Grab a fresh code below.
+            </p>
+            <button onClick={() => window.open(CONFIG.payhipLinks.dommeQuiz, "_blank")} style={pill(C.gold, C.bg)}>Get a new access code, $5</button>
+            <button onClick={() => { setCodeExpired(false); setCodeInput(""); setCodeError(null); transition(() => setScreen("landing")); }} style={pill("transparent", C.mute, { fontSize: 14 })}>Back to home</button>
+            <p style={{ fontSize: 11, color: C.mute, marginTop: 20 }}>Not Professional Advice &copy; 2026 Powered Play</p>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div style={{ minHeight: "100vh", backgroundColor: C.bg, display: "flex", alignItems: "center", justifyContent: "center", padding: 20, fontFamily: "'Inter', system-ui, sans-serif" }}>
+        <div style={{ maxWidth: 420, textAlign: "center", color: C.cream, ...fadeStyle }}>
+          <div style={{ fontSize: 13, letterSpacing: 4, color: C.gold, textTransform: "uppercase", fontWeight: 700, marginBottom: 16 }}>Powered Play</div>
+          <h1 style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: 28, fontWeight: 700, marginBottom: 12 }}>Assessment Access Code</h1>
+          <p style={{ fontSize: 14, color: C.mute, lineHeight: 1.6, marginBottom: 24 }}>
+            Your 8-character code is in the confirmation email from your purchase. Each code works for 2 attempts.
+          </p>
+          <input
+            type="text"
+            value={codeInput}
+            onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
+            placeholder="XXXXXXXX"
+            maxLength={8}
+            autoFocus
+            autoCapitalize="characters"
+            autoCorrect="off"
+            spellCheck={false}
+            style={{
+              width: "100%", padding: "18px 20px", fontSize: 22, fontWeight: 700,
+              backgroundColor: C.cardBg, color: C.cream, textAlign: "center",
+              border: `1.5px solid ${codeError ? C.red : C.cardBorder}`, borderRadius: 14,
+              marginBottom: 12, outline: "none", letterSpacing: 6, fontFamily: "monospace",
+            }}
+          />
+          {codeError && <p style={{ color: C.red, fontSize: 13, marginBottom: 12 }}>{codeError}</p>}
+          <button onClick={handleCodeSubmit} disabled={codeChecking} style={pill(C.gold, C.bg, { opacity: codeChecking ? 0.6 : 1 })}>
+            {codeChecking ? "Checking..." : "Start Assessment"}
+          </button>
+          <button onClick={() => { setCodeInput(""); setCodeError(null); transition(() => setScreen("landing")); }} style={pill("transparent", C.mute, { fontSize: 14 })}>Back</button>
+          <p style={{ fontSize: 12, color: C.mute, marginTop: 16, lineHeight: 1.5 }}>
+            Lost your code? Check your Payhip confirmation email or reply to it for help.
+          </p>
+          <p style={{ fontSize: 11, color: C.mute, marginTop: 20 }}>Not Professional Advice &copy; 2026 Powered Play</p>
+        </div>
+      </div>
+    );
+  }
+
+  // --- QUIZ ---
+  if (screen === "quiz") {
+    const progress = ((currentQ + 1) / QUESTIONS.length) * 100;
+    return (
+      <div style={{ minHeight: "100vh", backgroundColor: C.bg, display: "flex", alignItems: "center", justifyContent: "center", padding: 20, fontFamily: "'Inter', system-ui, sans-serif" }}>
+        <div style={{ maxWidth: 440, width: "100%", color: C.cream, ...fadeStyle }}>
+          {currentQ > 0 && <button onClick={goBack} style={{ background: "none", border: "none", color: C.mute, fontSize: 14, cursor: "pointer", marginBottom: 16, padding: 0 }}>&larr; Back</button>}
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 28 }}>
+            <div style={{ flex: 1, height: 6, backgroundColor: "#222", borderRadius: 3, overflow: "hidden" }}>
+              <div style={{ height: "100%", width: `${progress}%`, backgroundColor: C.gold, borderRadius: 3, transition: "width 0.4s cubic-bezier(0.4, 0, 0.2, 1)" }} />
+            </div>
+            <span style={{ fontSize: 13, color: C.mute, fontWeight: 600 }}>{currentQ + 1}/{QUESTIONS.length}</span>
+          </div>
+          <h2 style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: 24, lineHeight: 1.35, marginBottom: 24, fontWeight: 600 }}>{QUESTIONS[currentQ].q}</h2>
+          {shuffledOptions.map((opt, i) => {
+            const sel = selectedIdx === i;
+            return (
+              <button key={`${currentQ}-${i}`} onClick={() => handleAnswer(opt.score, i)} style={{
+                display: "block", width: "100%", padding: "18px 20px", fontSize: 15, lineHeight: 1.5,
+                backgroundColor: sel ? C.gold : C.cardBg, color: sel ? C.bg : C.cream,
+                border: `1.5px solid ${sel ? C.gold : C.cardBorder}`, borderRadius: 14,
+                cursor: "pointer", textAlign: "left", marginBottom: 10, transition: "all 0.15s ease",
+                fontWeight: sel ? 600 : 400, transform: sel ? "scale(0.98)" : "scale(1)",
+              }}>{opt.text}</button>
+            );
+          })}
+          <p style={{ fontSize: 11, color: C.mute, marginTop: 20, textAlign: "center" }}>Not Professional Advice &copy; 2026 Powered Play</p>
+        </div>
+      </div>
+    );
+  }
+
+  // --- RESULT ---
+  if (screen === "result") {
+    const { domPct, subPct } = calcResult();
+    const leansD = domPct >= 60;
+    const leansS = subPct >= 60;
+    const isSplit = !leansD && !leansS;
+
+    return (
+      <div style={{ minHeight: "100vh", backgroundColor: C.bg, display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "40px 20px", fontFamily: "'Inter', system-ui, sans-serif" }}>
+        <div style={{ maxWidth: 440, width: "100%", color: C.cream, ...fadeStyle }}>
+          <div style={{ fontSize: 13, letterSpacing: 4, color: C.gold, textTransform: "uppercase", fontWeight: 700, marginBottom: 20, textAlign: "center" }}>Your Power Split</div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 12 }}>
+            <div>
+              <div style={{ fontSize: 56, fontFamily: "'Playfair Display', Georgia, serif", fontWeight: 700, color: C.domme, lineHeight: 1 }}>{domPct}%</div>
+              <div style={{ fontSize: 13, color: C.domme, fontWeight: 700, letterSpacing: 2, textTransform: "uppercase", marginTop: 4 }}>Dominant</div>
+            </div>
+            <div style={{ textAlign: "right" }}>
+              <div style={{ fontSize: 56, fontFamily: "'Playfair Display', Georgia, serif", fontWeight: 700, color: C.sub, lineHeight: 1 }}>{subPct}%</div>
+              <div style={{ fontSize: 13, color: C.sub, fontWeight: 700, letterSpacing: 2, textTransform: "uppercase", marginTop: 4 }}>Submissive</div>
+            </div>
+          </div>
+          <div style={{ width: "100%", height: 8, borderRadius: 4, overflow: "hidden", display: "flex", marginBottom: 28 }}>
+            <div style={{ width: `${domPct}%`, backgroundColor: C.domme, transition: "width 1s cubic-bezier(0.4, 0, 0.2, 1)" }} />
+            <div style={{ width: `${subPct}%`, backgroundColor: C.sub, transition: "width 1s cubic-bezier(0.4, 0, 0.2, 1)" }} />
+          </div>
+          <p style={{ fontSize: 16, lineHeight: 1.7, color: C.cream, marginBottom: 32 }}>{getInterpretation(domPct)}</p>
+
+          <div style={{ width: 48, height: 2, backgroundColor: C.gold, margin: "0 auto 28px" }} />
+
+          <h3 style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: 22, marginBottom: 12, textAlign: "center" }}>Want to know your specific type?</h3>
+          <p style={{ fontSize: 14, color: C.mute, marginBottom: 10, lineHeight: 1.6, textAlign: "center" }}>
+            The full assessment is 20 questions and shows you exactly what kind of {leansD ? "dominant" : leansS ? "submissive" : "both"} you are: your type, what drives you, and what to watch out for.
+          </p>
+          <p style={{ fontSize: 13, color: C.mute, marginBottom: 24, lineHeight: 1.6, textAlign: "center", fontStyle: "italic" }}>
+            The full quiz explores this through the lens of financial domination: the psychology of power, money, and control.
+          </p>
+
+          {leansD && (<>
+            <button onClick={() => window.open(CONFIG.payhipLinks.dommeQuiz, "_blank")} style={pill(C.gold, C.bg)}>Take the Full Domme Quiz &middot; $5</button>
+            <button onClick={() => window.open(CONFIG.payhipLinks.subQuiz, "_blank")} style={pill("transparent", C.cream)}>Or take the Sub Quiz &middot; $5</button>
+          </>)}
+          {leansS && (<>
+            <button onClick={() => window.open(CONFIG.payhipLinks.subQuiz, "_blank")} style={pill(C.gold, C.bg)}>Take the Full Sub Quiz &middot; $5</button>
+            <button onClick={() => window.open(CONFIG.payhipLinks.dommeQuiz, "_blank")} style={pill("transparent", C.cream)}>Or take the Domme Quiz &middot; $5</button>
+          </>)}
+          {isSplit && (<>
+            <button onClick={() => window.open(CONFIG.payhipLinks.bothQuizzes, "_blank")} style={pill(C.gold, C.bg)}>Take Both Quizzes &middot; $8 (save $2)</button>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button onClick={() => window.open(CONFIG.payhipLinks.dommeQuiz, "_blank")} style={{ ...pill("transparent", C.cream), flex: 1 }}>Domme &middot; $5</button>
+              <button onClick={() => window.open(CONFIG.payhipLinks.subQuiz, "_blank")} style={{ ...pill("transparent", C.cream), flex: 1 }}>Sub &middot; $5</button>
+            </div>
+          </>)}
+          <p style={{ fontSize: 12, color: C.mute, textAlign: "center", marginTop: 8, marginBottom: 32 }}>Instant access &middot; Apple Pay, Google Pay, PayPal, or card</p>
+
+          <div style={{ width: 48, height: 2, backgroundColor: C.gold, margin: "0 auto 24px" }} />
+          <p style={{ fontSize: 15, fontWeight: 600, textAlign: "center", marginBottom: 12 }}>Share your results</p>
+          <div style={{ display: "flex", gap: 8, justifyContent: "center", marginBottom: 32 }}>
+            {[{ label: "X", p: "twitter" }, { label: "IG", p: "instagram" }, { label: "FB", p: "facebook" }].map(({ label, p }) => (
+              <button key={p} onClick={() => handleShare(p)} style={{ padding: "10px 20px", fontSize: 13, fontWeight: 700, borderRadius: 50, border: `1.5px solid ${C.cardBorder}`, backgroundColor: "transparent", color: C.cream, cursor: "pointer" }}>{label}</button>
+            ))}
+          </div>
+
+          <div style={{ width: 48, height: 2, backgroundColor: C.gold, margin: "0 auto 24px" }} />
+          <p style={{ fontSize: 14, color: C.mute, textAlign: "center", marginBottom: 10 }}>Want your results emailed?</p>
+          {!emailSent ? (
+            <div style={{ display: "flex", gap: 8 }}>
+              <input type="email" placeholder="your@email.com" value={email} onChange={(e) => setEmail(e.target.value)}
+                style={{ flex: 1, padding: "14px 16px", fontSize: 15, backgroundColor: C.cardBg, color: C.cream, border: `1.5px solid ${C.cardBorder}`, borderRadius: 50, outline: "none", boxSizing: "border-box" }} />
+              <button onClick={() => { if (email.includes("@")) setEmailSent(true); }}
+                style={{ padding: "14px 24px", fontSize: 14, fontWeight: 700, backgroundColor: C.gold, color: C.bg, border: "none", borderRadius: 50, cursor: "pointer", whiteSpace: "nowrap" }}>Send</button>
+            </div>
+          ) : <p style={{ color: C.gold, fontSize: 14, textAlign: "center", fontWeight: 600 }}>&check; Check your inbox</p>}
+
+          <div style={{ width: 48, height: 2, backgroundColor: C.gold, margin: "28px auto 24px" }} />
+          <button onClick={() => { setAnswers([]); setCurrentQ(0); transition(() => setScreen("landing")); }}
+            style={pill("transparent", C.mute, { fontSize: 14, marginBottom: 24 })}>Retake Quiz</button>
+          <p style={{ fontSize: 11, color: C.mute, textAlign: "center", lineHeight: 1.5 }}>
+            Based on published research in power dynamics and psychology.
+            <br />Not Professional Advice &middot; No guaranteed outcomes
+            <br />&copy; 2026 Powered Play. All rights reserved.
+          </p>
+        </div>
+      </div>
+    );
+  }
+  return null;
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(PowerSplitQuiz));
+</script>
+</body>
+</html>
